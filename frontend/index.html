@@ -2527,6 +2527,9 @@
                         body: formData
                     });
 
+                    if (!resposta.ok) {
+                        throw new Error(`Servidor respondeu ${resposta.status}`);
+                    }
                     const data = await resposta.json();
                     if (!sessaoAtiva) return;
                     if (Array.isArray(data.resultados)) {
@@ -2681,6 +2684,17 @@
                 } catch (error) {
                     console.error(error);
                     if (statusEl) statusEl.innerText = "Erro";
+                    if (!sessaoAtiva) return;
+                    appendMessage(currentLang === 'pt'
+                        ? "Desculpe, não consegui processar. Pode repetir?"
+                        : "Sorry, I couldn't process that. Could you repeat?", 'totem');
+                    // Volta a ouvir em vez de deixar o totem travado no estado de erro
+                    setTimeout(() => {
+                        if (!sessaoAtiva || sessaoPausada || recorderAtual) return;
+                        if (statusEl) statusEl.innerText = "Ouvindo";
+                        if (indicatorEl) indicatorEl.classList.add("listening-indicator");
+                        conversar();
+                    }, 2500);
                 }
             };
 

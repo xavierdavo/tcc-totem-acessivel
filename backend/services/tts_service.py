@@ -46,6 +46,13 @@ async def falar(texto):
         voice="pt-BR-FranciscaNeural"
     )
 
-    await communicate.save(caminho)
+    try:
+        await communicate.save(caminho)
+    except Exception as e:
+        # Sem voz, o totem segue respondendo em texto em vez de devolver erro 500
+        print(f"[TTS] Falha ao gerar audio: {type(e).__name__}: {e}")
+        if os.path.exists(caminho):
+            os.remove(caminho)
+        return None
 
     return f"audios/{nome}"

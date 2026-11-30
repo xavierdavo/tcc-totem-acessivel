@@ -128,3 +128,35 @@ def test_audio_de_entrada_apagado_mesmo_com_erro(monkeypatch, tmp_path):
 
     assert resposta.status_code == 500
     assert list(tmp_path.iterdir()) == []
+
+
+def test_falha_no_tts_nao_derruba_a_conversa(monkeypatch, tmp_path):
+    from routes import query
+
+    _fakes(monkeypatch)
+    monkeypatch.setattr(query, "AUDIO_DIR", str(tmp_path))
+    monkeypatch.setattr(tts_service, "PASTA_AUDIO", str(tmp_path))
+
+    async def stt_ok(caminho):
+        return "quero uma camisa"
+
+    async def save_com_erro(self, caminho, *args, **kwargs):
+        with open(caminho, "wb") as f:
+            f.write(b"parcial")
+        raise RuntimeError("403 do servico de voz")
+
+    monkeypatch.setattr(query, "transcrever_audio", stt_ok)
+    monkeypatch.setattr(tts_service.edge_tts.Communicate, "save", save_com_erro)
+
+    resposta = client.post(
+        "/query-audio",
+        headers={"X-Session-Id": "totem-tts"},
+        files={"audio": ("audio.webm", b"fake", "audio/webm")},
+        data={"idioma": "pt"},
+    )
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["audio"] is None
+    assert corpo["resposta"]
+    assert list(tmp_path.iterdir()) == []
