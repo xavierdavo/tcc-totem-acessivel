@@ -1818,7 +1818,18 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
                 if produto["id"] not in [p["id"] for p in produtos_relevantes]:
                     produtos_relevantes.append(produto)
 
-        # 2. Se não achou nos mencionados, busca no banco pelas palavras-chave da intenção
+        # 2. Pergunta sobre o que já está na tela ("Gostei. Quais tamanhos tem?"): responde só sobre
+        #    esses produtos. Buscar no banco com as palavras da frase trazia outras peças para a tela.
+        tipos_citados = {
+            obter_tipo_segmento([t]) for t in limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
+        } - {None}
+        cita_outra_peca = any(
+            not any(token_match(texto_produto(p), tipo) for p in produtos_memoria) for tipo in tipos_citados
+        )
+        if not produtos_relevantes and produtos_memoria and not cita_outra_peca:
+            produtos_relevantes = list(produtos_memoria)
+
+        # 3. Se não achou nos mencionados, busca no banco pelas palavras-chave da intenção
         if not produtos_relevantes:
             palavras_busca = palavras if palavras else extrair_palavras_busca(texto_baixo)
             resultados_db = buscar_produtos_sql(palavras_busca) if palavras_busca else []

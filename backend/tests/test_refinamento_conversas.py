@@ -74,3 +74,24 @@ def test_cor_no_masculino_acha_peca_no_feminino():
     busca = ps.buscar_produtos_por_segmentos("camisa branco", palavras_validas=["camisa", "branco"])
     assert not busca["faltas"]
     assert all("Branca" in p["nome"] for p in busca["produtos"])
+
+
+def test_pergunta_de_tamanho_nao_traz_outros_produtos(monkeypatch):
+    async def fake_classificar(pergunta, idioma="pt"):
+        if "tamanho" in pergunta.lower():
+            return {"intencao": "SOBRE_PRODUTO", "palavras_chave": []}
+        return {"intencao": "NOVA_BUSCA", "palavras_chave": ["camisa", "carro"]}
+
+    async def fake_llm(pergunta, contexto_produtos=None, idioma="pt", historico=None, todos_produtos=None):
+        return "Ela tem os tamanhos P, M, G e GG."
+
+    monkeypatch.setattr(ps, "classificar_intencao", fake_classificar)
+    monkeypatch.setattr(ps, "perguntar_llm", fake_llm)
+
+    async def conversa():
+        ps.limpar_memoria("teste-tamanho")
+        await ps.pipeline_processar("eu quero uma camisa estampa carro", sessao_id="teste-tamanho")
+        return await ps.pipeline_processar("Gostei. Quais tamanhos tem disponíveis?", sessao_id="teste-tamanho")
+
+    resposta = asyncio.run(conversa())
+    assert [p["nome"] for p in resposta["resultados"]] == ["Camisa Estampa Carro Masculina"]
