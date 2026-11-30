@@ -1940,7 +1940,7 @@
             4: { rect: { x: 600, y: 110, width: 220, height: 72, rx: 18 }, text: { x: 628, y: 153 }, label: { x: 665, y: 154, anchor: "start" }, pin: { x: 600, y: 146 } },
             5: { rect: { x: 600, y: 235, width: 220, height: 72, rx: 18 }, text: { x: 628, y: 278 }, label: { x: 665, y: 279, anchor: "start" }, pin: { x: 600, y: 271 } },
             6: { rect: { x: 600, y: 360, width: 220, height: 72, rx: 18 }, text: { x: 628, y: 403 }, label: { x: 665, y: 404, anchor: "start" }, pin: { x: 600, y: 396 } },
-            7: { rect: { x: 420, y: 40, width: 160, height: 54, rx: 16 }, text: { x: 448, y: 75 }, label: { x: 500, y: 73, anchor: "middle", multiline: true }, pin: { x: 500, y: 94 } },
+            7: { rect: { x: 420, y: 26, width: 160, height: 52, rx: 16 }, text: { x: 448, y: 60 }, label: { x: 500, y: 58, anchor: "middle", multiline: true }, pin: { x: 500, y: 78 } },
             8: { pin: { x: 100, y: 95 } },
             9: { pin: { x: 875, y: 500 } },
         };
@@ -1949,27 +1949,28 @@
         // Volta para a entrada quando a sessão começa ou termina.
         let posicaoUsuario = 0;
 
-        // Os pontos do mapa ficam presos a três corredores:
-        // L = vertical em x=125, C = vertical em x=500 e B = horizontal em y=480.
+        // Corredores da loja: três verticais (L à esquerda, C no centro, R à direita) ligados por
+        // dois horizontais, um em cima (entre os provadores e as seções) e um embaixo (entrada e caixas).
+        // Cada trecho escolhe o de cima ou o de baixo, o que for mais curto, evitando passar pela entrada.
+        const CORREDOR_X = { L: 125, C: 500, R: 875 };
+        const CORREDOR_CIMA_Y = 95;
+        const CORREDOR_BAIXO_Y = 480;
+        // O ponto da entrada fica dentro do quadro ENTRADA, abaixo do corredor: um trajeto que
+        // passa pelo corredor de baixo não cruza o marcador "VOCÊ"
+        const ENTRADA_PIN = { x: 125, y: 507 };
+
         function getMapLocation(id) {
-            if (id === 0) return { corridor: "L", pos: 480, pin: { x: 125, y: 480 } };
+            if (id === 0) return { corridor: "L", pos: CORREDOR_BAIXO_Y, pin: ENTRADA_PIN };
             const num = STORE_LAYOUTS[id] ? id : 1;
             const pin = STORE_LAYOUTS[num].pin;
-            if (num <= 3 || num === 8) return { corridor: "L", pos: pin.y, pin };
+            if (num === 8) return { corridor: "L", pos: CORREDOR_CIMA_Y, pin };
+            if (num <= 3) return { corridor: "L", pos: pin.y, pin };
             if (num <= 7) return { corridor: "C", pos: pin.y, pin };
-            return { corridor: "B", pos: pin.x, pin };
+            return { corridor: "R", pos: CORREDOR_BAIXO_Y, pin };
         }
 
         function getCorridorPoint(loc) {
-            if (loc.corridor === "L") return { x: 125, y: loc.pos };
-            if (loc.corridor === "C") return { x: 500, y: loc.pos };
-            return { x: loc.pos, y: 480 };
-        }
-
-        function getBottomCorridorPoint(loc) {
-            if (loc.corridor === "L") return { x: 125, y: 480 };
-            if (loc.corridor === "C") return { x: 500, y: 480 };
-            return { x: loc.pos, y: 480 };
+            return { x: CORREDOR_X[loc.corridor], y: loc.pos };
         }
 
         // Se o cliente já está no destino, mostra a rota desde a entrada em vez de uma rota vazia.
@@ -1988,12 +1989,18 @@
             const from = getMapLocation(fromId);
             const to = getMapLocation(toId);
             const points = [from.pin, getCorridorPoint(from)];
-            if (from.corridor === to.corridor) {
-                points.push(getCorridorPoint(to));
-            } else {
-                points.push(getBottomCorridorPoint(from), getBottomCorridorPoint(to), getCorridorPoint(to));
+            if (from.corridor !== to.corridor) {
+                const xDe = CORREDOR_X[from.corridor];
+                const xPara = CORREDOR_X[to.corridor];
+                const custo = y => Math.abs(from.pos - y) + Math.abs(xDe - xPara) + Math.abs(to.pos - y);
+                // Pelo corredor de baixo, quem sai ou chega no lado esquerdo passa em frente à entrada:
+                // só vale a pena se for mesmo mais curto
+                const passaNaEntrada = (from.corridor === "L" && fromId !== 0) || (to.corridor === "L" && toId !== 0);
+                const custoBaixo = custo(CORREDOR_BAIXO_Y) + (passaNaEntrada ? 120 : 0);
+                const yTravessia = custo(CORREDOR_CIMA_Y) <= custoBaixo ? CORREDOR_CIMA_Y : CORREDOR_BAIXO_Y;
+                points.push({ x: xDe, y: yTravessia }, { x: xPara, y: yTravessia });
             }
-            points.push(to.pin);
+            points.push(getCorridorPoint(to), to.pin);
             return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
         }
 
@@ -2056,7 +2063,8 @@
         function buildUserMarkerSvg(originId) {
             const { pin } = getMapLocation(originId);
             let label = { x: pin.x, y: pin.y - 25, anchor: "middle" };
-            if (originId >= 1 && originId <= 6) label = { x: pin.x - 16, y: pin.y - 14, anchor: "end" };
+            if (originId === 0) label = { x: pin.x + 20, y: pin.y + 5, anchor: "start" };
+            else if (originId >= 1 && originId <= 6) label = { x: pin.x - 16, y: pin.y - 14, anchor: "end" };
             else if (originId === 7) label = { x: pin.x + 18, y: pin.y + 22, anchor: "start" };
             else if (originId === 8) label = { x: pin.x, y: pin.y + 30, anchor: "middle" };
             else if (originId === 9) label = { x: pin.x, y: pin.y - 26, anchor: "middle" };
