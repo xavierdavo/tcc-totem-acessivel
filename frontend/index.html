@@ -1982,10 +1982,11 @@
             posicaoUsuario = STORE_SECTIONS[num] ? num : 1;
         }
 
-        function getSectionRoutePath(sectionNumber, originId = 0) {
-            const from = getMapLocation(getEffectiveOrigin(originId, sectionNumber));
-            const to = getMapLocation(sectionNumber);
-            // Sai do ponto atual, entra no corredor, anda por ele (pela base, se trocar de corredor) e sai no destino
+        // Pontos de um trecho, seguindo os corredores: sai do ponto atual, entra no corredor,
+        // anda por ele (pela base, se trocar de corredor) e sai no destino
+        function getLegPoints(fromId, toId) {
+            const from = getMapLocation(fromId);
+            const to = getMapLocation(toId);
             const points = [from.pin, getCorridorPoint(from)];
             if (from.corridor === to.corridor) {
                 points.push(getCorridorPoint(to));
@@ -1993,10 +1994,62 @@
                 points.push(getBottomCorridorPoint(from), getBottomCorridorPoint(to), getCorridorPoint(to));
             }
             points.push(to.pin);
-            return points
-                .filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y)
-                .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x},${p.y}`)
-                .join(" ");
+            return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
+        }
+
+        function pointsToPath(points) {
+            return points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x},${p.y}`).join(" ");
+        }
+
+        function pathLength(points) {
+            return points.reduce((total, p, i) => i === 0 ? 0 : total + Math.abs(p.x - points[i - 1].x) + Math.abs(p.y - points[i - 1].y), 0);
+        }
+
+        function getSectionRoutePath(sectionNumber, originId = 0) {
+            return pointsToPath(getLegPoints(getEffectiveOrigin(originId, sectionNumber), sectionNumber));
+        }
+
+        // Trajeto com várias paradas, em um mapa só: produtos na ordem mais curta a partir de onde
+        // o cliente está, depois o provador (se pedido) e por último o caixa.
+        function montarTrajeto(products = [], origemId = posicaoUsuario) {
+            const porSecao = new Map();
+            products.forEach(product => {
+                const sectionNumber = parseInt(product.corredor);
+                if (!STORE_SECTIONS[sectionNumber]) return;
+                if (!porSecao.has(sectionNumber)) {
+                    porSecao.set(sectionNumber, { sectionNumber, section: getProductSection(product), nomes: [] });
+                }
+                const nome = product.nome;
+                const parada = porSecao.get(sectionNumber);
+                if (nome && sectionNumber <= 7 && !parada.nomes.includes(nome)) parada.nomes.push(nome);
+            });
+
+            // Provador e caixa sempre no fim; a ordem dos produtos é a que deixa o trajeto inteiro
+            // mais curto (testa todas as ordens: são poucas seções)
+            const produtos = [...porSecao.values()].filter(p => p.sectionNumber <= 7);
+            const finais = [8, 9].filter(n => porSecao.has(n)).map(n => porSecao.get(n));
+            const custo = ordem => {
+                let atual = origemId, total = 0;
+                [...ordem, ...finais].forEach(p => {
+                    total += pathLength(getLegPoints(atual, p.sectionNumber));
+                    atual = p.sectionNumber;
+                });
+                return total;
+            };
+            const permutacoes = lista => lista.length <= 1 ? [lista]
+                : lista.flatMap((item, i) => permutacoes([...lista.slice(0, i), ...lista.slice(i + 1)]).map(resto => [item, ...resto]));
+            const melhorOrdem = produtos.length > 7 ? produtos
+                : permutacoes(produtos).reduce((melhor, ordem) => custo(ordem) < custo(melhor) ? ordem : melhor, produtos);
+            const paradas = [...melhorOrdem, ...finais];
+
+            let anterior = origemId;
+            const trechos = paradas.map(parada => {
+                const jaEsta = anterior === parada.sectionNumber;
+                const pontos = jaEsta ? [] : getLegPoints(anterior, parada.sectionNumber);
+                anterior = parada.sectionNumber;
+                return { ...parada, jaEsta, pontos };
+            });
+            return { origemId, trechos };
         }
 
         // Marcador "VOCÊ": na entrada ou sobre o último destino, com o texto em um espaço livre do mapa
@@ -2444,8 +2497,8 @@
                 } else if (results && results.length > 0 && acao === "ABRIR_MAPA") {
                     const mapDiv = document.createElement("div");
                     if (results.length > 1) {
-                        // Múltiplos produtos: mostra todas as rotas no mapa
-                        mapDiv.innerHTML = createMultiRouteMapCardHtml(results);
+                        // Múltiplos produtos: um trajeto só, em etapas
+                        mapDiv.innerHTML = criarCardTrajeto(results);
                     } else {
                         const p = results[0];
                         mapDiv.innerHTML = createMapCardHtml(p.nome, p.corredor, p);
@@ -2454,7 +2507,7 @@
                     bubble.appendChild(mapDiv.firstElementChild);
                 } else if (results && results.length > 0 && acao === "ABRIR_ROTAS") {
                     const mapDiv = document.createElement("div");
-                    mapDiv.innerHTML = createMultiRouteMapCardHtml(results);
+                    mapDiv.innerHTML = criarCardTrajeto(results);
                     bubble.appendChild(mapDiv.firstElementChild);
                 }
 
@@ -3122,47 +3175,62 @@
             `;
         }
 
-        function createMultiRouteMapCardHtml(products) {
-            const routes = [];
-            const seenSections = new Set();
-            products.forEach(product => {
-                const sectionNumber = parseInt(product.corredor);
-                if (!STORE_SECTIONS[sectionNumber] || seenSections.has(sectionNumber)) return;
-                seenSections.add(sectionNumber);
-                routes.push({
-                    productName: product.nome || "Produto",
-                    sectionNumber,
-                    section: getProductSection(product),
-                });
-            });
+        // Desenha o trajeto e move o "VOCÊ" para a última parada, para o próximo mapa continuar dali
+        function criarCardTrajeto(products) {
+            const trajeto = montarTrajeto(products);
+            const html = createMultiRouteMapCardHtml(products, trajeto);
+            const ultima = trajeto.trechos[trajeto.trechos.length - 1];
+            if (ultima) registrarPosicaoUsuario(ultima.sectionNumber);
+            return html;
+        }
 
-            routes.sort((a, b) => a.sectionNumber - b.sectionNumber);
-            const activeSections = new Set(routes.map(route => route.sectionNumber));
-            const routePaths = routes.map((route, index) => {
-                const pin = STORE_LAYOUTS[route.sectionNumber]?.pin || { x: route.section.x, y: 220 };
-                const labelY = Math.max(40, pin.y - 28 - index * 16);
+        function createMultiRouteMapCardHtml(products, trajeto = montarTrajeto(products)) {
+            const pt = currentLang === 'pt';
+            const etapa = pt ? "Etapa" : "Step";
+            const { origemId, trechos } = trajeto;
+            const activeSections = new Set(trechos.map(t => t.sectionNumber));
+
+            // Uma linha contínua, trecho após trecho
+            const pontosTrajeto = [];
+            trechos.forEach(t => t.pontos.forEach(p => {
+                const ultimo = pontosTrajeto[pontosTrajeto.length - 1];
+                if (!ultimo || ultimo.x !== p.x || ultimo.y !== p.y) pontosTrajeto.push(p);
+            }));
+            const linha = pontosTrajeto.length > 1 ? `
+                <path d="${pointsToPath(pontosTrajeto)}" fill="none" stroke="#FFD700" stroke-dasharray="15,10" stroke-width="6" stroke-linejoin="round">
+                    <animate attributeName="stroke-dashoffset" from="100" to="0" dur="2s" repeatCount="indefinite" />
+                </path>` : "";
+
+            // Pino de cada parada com o número da etapa
+            const pinos = trechos.map((t, index) => {
+                const pin = STORE_LAYOUTS[t.sectionNumber]?.pin || { x: t.section.x, y: 220 };
+                // Número da etapa num espaço livre ao lado do pino (sem cobrir os nomes de Provadores/Caixas)
+                const badge = t.sectionNumber === 9 ? { x: pin.x - 34, y: pin.y - 34 }
+                    : t.sectionNumber === 8 ? { x: pin.x - 45, y: pin.y + 28 }
+                    : { x: pin.x + 30, y: pin.y - 30 };
                 return `
-                    <path d="${getSectionRoutePath(route.sectionNumber, posicaoUsuario)}" fill="none" stroke="#FFD700" stroke-dasharray="15,10" stroke-width="5" opacity="${Math.max(0.45, 1 - index * 0.12)}">
-                        <animate attributeName="stroke-dashoffset" from="100" to="0" dur="2s" repeatCount="indefinite" />
-                    </path>
                     <g transform="translate(${pin.x}, ${pin.y})">
                         <circle cx="0" cy="0" fill="#ef4444" r="13" stroke="#fff" stroke-width="3"></circle>
-                        <path d="M 0,0 L -9,-28 L 9,-28 Z" fill="#ef4444" />
                     </g>
-                    <text x="${pin.x}" y="${labelY}" fill="#FFD700" font-size="18" font-family="sans-serif" font-weight="bold" text-anchor="middle">Rota ${index + 1}</text>
+                    <circle cx="${badge.x}" cy="${badge.y}" r="17" fill="#FFD700" stroke="#111" stroke-width="3" />
+                    <text x="${badge.x}" y="${badge.y + 7}" fill="#111" font-size="20" font-family="sans-serif" font-weight="900" text-anchor="middle">${index + 1}</text>
                 `;
             }).join("");
-            const routeList = routes.map((route, index) => {
-                const isSpecial = route.sectionNumber >= 8;
-                const headerText = isSpecial ? route.section.label : `Sessão ${route.sectionNumber} - ${route.section.label}`;
-                const detailText = isSpecial ? "" : `<br><span class="text-zinc-300">${route.productName}</span>`;
+
+            const listaEtapas = trechos.map((t, index) => {
+                const isSpecial = t.sectionNumber >= 8;
+                const local = isSpecial ? t.section.label : `${pt ? "Sessão" : "Section"} ${t.sectionNumber} - ${t.section.label}`;
+                const detalhe = t.nomes.length ? `<br><span class="text-zinc-300">${escapeHtml(t.nomes.join(", "))}</span>` : "";
+                const aviso = t.jaEsta ? `<br><span class="text-blue-400 text-xs font-bold">${pt ? "Você já está aqui" : "You are already here"}</span>` : "";
                 return `
                     <li class="flex items-start gap-3">
-                        <span class="bg-yellow-400 text-black font-lexend font-black px-2 py-1 rounded-md text-sm shrink-0">Rota ${index + 1}</span>
-                        <span class="text-white text-sm"><b>${headerText}</b>${detailText}</span>
+                        <span class="bg-yellow-400 text-black font-lexend font-black px-2 py-1 rounded-md text-sm shrink-0">${etapa} ${index + 1}</span>
+                        <span class="text-white text-sm"><b>${escapeHtml(local)}</b>${detalhe}${aviso}</span>
                     </li>
                 `;
             }).join("");
+            const routePaths = linha + pinos;
+            const routeList = listaEtapas;
 
             return `
                 <div class="bg-zinc-900 border-2 border-zinc-800 rounded-2xl p-4 mt-4 w-full flex flex-col gap-4">
@@ -3170,8 +3238,8 @@
                         <div class="flex items-center gap-3">
                             <span class="material-symbols-outlined text-yellow-400 text-3xl">route</span>
                             <div>
-                                <p class="text-zinc-400 text-xs uppercase font-bold tracking-wider">Resumo de Rotas</p>
-                                <h4 class="text-white font-bold text-lg">${routes.length} seção${routes.length === 1 ? "" : "s"} para visitar</h4>
+                                <p class="text-zinc-400 text-xs uppercase font-bold tracking-wider">${pt ? "Seu trajeto" : "Your route"}</p>
+                                <h4 class="text-white font-bold text-lg">${trechos.length} ${pt ? (trechos.length === 1 ? "etapa" : "etapas") : (trechos.length === 1 ? "step" : "steps")}</h4>
                             </div>
                         </div>
                     </div>
@@ -3186,7 +3254,7 @@
                             <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
                             <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
                             <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
-                            ${buildUserMarkerSvg(posicaoUsuario)}
+                            ${buildUserMarkerSvg(origemId)}
                             <g>${buildInlineSectionRects(activeSections)}</g>
                             <g font-size="24" font-family="sans-serif" font-weight="bold" text-anchor="middle">${buildInlineSectionNumbers(activeSections)}</g>
                             <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections)}</g>

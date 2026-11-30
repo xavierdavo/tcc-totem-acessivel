@@ -1024,6 +1024,18 @@ def menciona_todos_os_produtos(texto_baixo):
     return False
 
 
+def juntar_nomes(produtos, conjuncao="e"):
+    """"Camisa A", "Camisa A e Calça B", "Camisa A, Calça B e Boné C" (para falar o trajeto em voz)."""
+    nomes = []
+    for produto in produtos or []:
+        nome = produto.get("nome")
+        if nome and nome not in nomes:
+            nomes.append(nome)
+    if len(nomes) <= 1:
+        return nomes[0] if nomes else ""
+    return f"{', '.join(nomes[:-1])} {conjuncao} {nomes[-1]}"
+
+
 def produtos_por_secao(produtos):
     secoes = {}
     for produto in produtos:
@@ -1409,10 +1421,13 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             "setor": "Caixas"
         })
         
+        nomes = juntar_nomes(base_produtos)
         resposta_texto = (
-            "Os produtos estão aqui e o provador está aqui, se gostar só ir no caixa."
+            (f"Montei o seu trajeto no mapa: primeiro {nomes}, depois o provador e, se gostar, o caixa."
+             if nomes else "Montei o seu trajeto no mapa: primeiro o provador e, se gostar, o caixa.")
             if idioma == "pt"
-            else "The products are here and the fitting room is here, if you like them just go to the checkout."
+            else (f"Here is your route on the map: first {juntar_nomes(base_produtos, 'and')}, then the fitting room and, if you like it, the checkout."
+                  if nomes else "Here is your route on the map: first the fitting room and, if you like it, the checkout.")
         )
         memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
         return {
@@ -1440,6 +1455,20 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         }
 
     if is_pedido_caixa(texto_baixo):
+        # Com um produto definido (escolhido, ou o único na tela), o mapa mostra o trajeto inteiro:
+        # etapa 1 no produto e a última no caixa. Sem produto, só o caminho até o caixa.
+        ultimos = memoria.get("ultimos_produtos") or []
+        base_produtos = memoria.get("produtos_escolhidos") or (ultimos if len(ultimos) == 1 else [])
+        if base_produtos:
+            destinos = produtos_por_secao(base_produtos) + [destino_caixa()]
+            resposta_texto = (
+                f"Montei o seu trajeto no mapa: primeiro {juntar_nomes(base_produtos)}, depois o caixa, onde você efetua a compra."
+                if idioma == "pt"
+                else f"Here is your route on the map: first {juntar_nomes(base_produtos, 'and')}, then the checkout to pay."
+            )
+            memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
+            return {"resposta": resposta_texto, "resultados": destinos, "acao": "ABRIR_ROTAS"}
+
         destino_caixa_rota = [destino_caixa()]
         resposta_texto = (
             "Você pode efetuar a compra nos caixas. Mostrando o caminho no mapa."

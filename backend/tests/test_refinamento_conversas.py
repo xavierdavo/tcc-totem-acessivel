@@ -95,3 +95,34 @@ def test_pergunta_de_tamanho_nao_traz_outros_produtos(monkeypatch):
 
     resposta = asyncio.run(conversa())
     assert [p["nome"] for p in resposta["resultados"]] == ["Camisa Estampa Carro Masculina"]
+
+
+def _conversa(sessao, falas):
+    async def rodar():
+        ps.limpar_memoria(sessao)
+        resposta = None
+        for fala in falas:
+            resposta = await ps.pipeline_processar(fala, sessao_id=sessao)
+        return resposta
+    return asyncio.run(rodar())
+
+
+def test_onde_pagar_com_um_produto_mostra_trajeto_produto_e_caixa():
+    resposta = _conversa("teste-trajeto-caixa", ["quero o vestido vermelho", "e onde eu posso efetuar a compra?"])
+    assert resposta["acao"] == "ABRIR_ROTAS"
+    ids = [r.get("id") for r in resposta["resultados"]]
+    assert ids[0] == 41 and ids[-1] == "caixa"
+    assert "Vestido Vermelho Feminino" in resposta["resposta"]
+
+
+def test_onde_pagar_sem_produto_definido_mostra_so_o_caixa():
+    resposta = _conversa("teste-trajeto-so-caixa", ["onde fica o caixa?"])
+    assert resposta["acao"] == "ABRIR_MAPA"
+    assert [r.get("id") for r in resposta["resultados"]] == ["caixa"]
+
+
+def test_provador_entra_entre_o_produto_e_o_caixa():
+    resposta = _conversa("teste-trajeto-provador", ["quero o vestido vermelho", "quero experimentar no provador"])
+    assert resposta["acao"] == "ABRIR_ROTAS"
+    ids = [r.get("id") for r in resposta["resultados"]]
+    assert ids == [41, "provador", "caixa"]
