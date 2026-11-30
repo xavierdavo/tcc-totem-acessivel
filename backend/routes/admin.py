@@ -4,12 +4,23 @@ Protegidas por senha via header X-Admin-Key.
 """
 import hmac
 import os
+import time
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, File, HTTPException, Header, UploadFile
 from pydantic import BaseModel
 
-from services.db_service import execute, fetchall
+from services.db_service import (
+    excluir_imagem_produto,
+    excluir_imagens_da_categoria,
+    execute,
+    fetchall,
+    salvar_imagem_produto,
+)
+
+TIPOS_IMAGEM = {"image/jpeg", "image/png", "image/webp"}
+# O painel reduz a foto no navegador antes de enviar; o limite so barra arquivos fora do comum
+TAMANHO_MAXIMO_IMAGEM = 3 * 1024 * 1024
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, "..", ".env"))
@@ -263,7 +274,35 @@ def excluir_produto(produto_id: int, x_admin_key: str | None = Header(default=No
     linhas = execute("DELETE FROM produtos WHERE id = ?", (produto_id,))
     if linhas == 0:
         raise HTTPException(status_code=404, detail=f"Produto {produto_id} nao encontrado.")
+    excluir_imagem_produto(produto_id)
     return {"ok": True, "mensagem": "Produto excluido com sucesso."}
+
+
+@router.post("/produto/{produto_id}/imagem")
+async def enviar_imagem_produto(
+    produto_id: int,
+    foto: UploadFile = File(...),
+    x_admin_key: str | None = Header(default=None),
+):
+    """Recebe a foto do produto, guarda no banco e aponta o campo imagem para ela."""
+    verificar_chave(x_admin_key)
+
+    if not fetchall("SELECT id FROM produtos WHERE id = ?", (produto_id,)):
+        raise HTTPException(status_code=404, detail=f"Produto {produto_id} nao encontrado.")
+    if foto.content_type not in TIPOS_IMAGEM:
+        raise HTTPException(status_code=400, detail="Envie uma foto JPG, PNG ou WEBP.")
+
+    conteudo = await foto.read()
+    if not conteudo:
+        raise HTTPException(status_code=400, detail="Arquivo de foto vazio.")
+    if len(conteudo) > TAMANHO_MAXIMO_IMAGEM:
+        raise HTTPException(status_code=400, detail="Foto muito grande (maximo de 3 MB).")
+
+    agora = time.time()
+    salvar_imagem_produto(produto_id, conteudo, foto.content_type, agora)
+    url = f"/imagens/produto/{produto_id}?v={int(agora)}"
+    execute("UPDATE produtos SET imagem = ? WHERE id = ?", (url, produto_id))
+    return {"ok": True, "imagem": url, "mensagem": "Foto salva com sucesso."}
 
 
 @router.delete("/categoria/{categoria}")
@@ -271,6 +310,7 @@ def excluir_categoria(categoria: str, x_admin_key: str | None = Header(default=N
     """Exclui todos os produtos de uma categoria (excluindo a sessao)."""
     verificar_chave(x_admin_key)
     cat_nome = categoria.strip()
+    excluir_imagens_da_categoria(cat_nome)
     linhas = execute("DELETE FROM produtos WHERE categoria = ?", (cat_nome,))
     if linhas == 0:
         raise HTTPException(status_code=404, detail=f"Nenhum produto encontrado na categoria '{cat_nome}'.")

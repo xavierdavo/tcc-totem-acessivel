@@ -747,7 +747,14 @@
                                     <textarea id="new-prod-descricao" rows="2" required class="bg-black border border-zinc-700 rounded-xl px-3 py-2 text-white focus:border-yellow-400 focus:outline-none text-sm"></textarea>
                                 </label>
                                 <label class="flex flex-col gap-1">
-                                    <span class="text-zinc-300 text-xs font-bold uppercase tracking-wider">URL Imagem</span>
+                                    <span class="text-zinc-300 text-xs font-bold uppercase tracking-wider">Foto do produto</span>
+                                    <input id="new-prod-foto" type="file" accept="image/jpeg,image/png,image/webp"
+                                        onchange="previewNovaFoto(this)"
+                                        class="text-zinc-300 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-yellow-400 file:px-3 file:py-2 file:font-bold file:text-black hover:file:bg-yellow-300">
+                                    <img id="new-prod-foto-preview" alt="Pré-visualização da foto" class="hidden mt-2 h-24 w-24 rounded-xl object-cover border border-zinc-700">
+                                </label>
+                                <label class="flex flex-col gap-1">
+                                    <span class="text-zinc-300 text-xs font-bold uppercase tracking-wider">Ou URL da imagem</span>
                                     <input id="new-prod-imagem" type="text" placeholder="Opcional" class="bg-black border border-zinc-700 rounded-xl px-3 py-2 text-white focus:border-yellow-400 focus:outline-none text-sm">
                                 </label>
                                 <button type="submit" class="bg-yellow-400 text-black font-bold rounded-xl px-4 py-3 hover:bg-yellow-300 transition-colors mt-2 text-sm uppercase tracking-wide">
@@ -1244,11 +1251,22 @@
                                     <input id="admin-shelf-${produto.id}" type="text" value="${escapeHtml(produto.prateleira || '')}"
                                         class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:border-yellow-400 focus:outline-none text-sm">
                                 </label>
-                                <label class="flex flex-col gap-1">
-                                    <span class="text-zinc-400 text-xs font-bold uppercase tracking-wider">Imagem URL</span>
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-zinc-400 text-xs font-bold uppercase tracking-wider">Foto</span>
+                                    <div class="flex items-center gap-3">
+                                        <img id="admin-photo-preview-${produto.id}" src="${escapeHtml(resolveBackendUrl(produto.imagem))}"
+                                            alt="Foto de ${escapeHtml(produto.nome || 'produto')}" onerror="this.src=DEFAULT_PRODUCT_IMAGE"
+                                            class="h-14 w-14 rounded-lg object-cover border border-zinc-700 bg-zinc-950">
+                                        <label class="cursor-pointer bg-yellow-400 text-black font-bold rounded-lg px-3 py-2 text-xs uppercase hover:bg-yellow-300">
+                                            Trocar foto
+                                            <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden"
+                                                onchange="trocarFotoProduto(${produto.id}, this)">
+                                        </label>
+                                    </div>
                                     <input id="admin-image-${produto.id}" type="text" value="${escapeHtml(produto.imagem || '')}"
-                                        class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:border-yellow-400 focus:outline-none text-sm">
-                                </label>
+                                        aria-label="URL da imagem"
+                                        class="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:border-yellow-400 focus:outline-none text-xs">
+                                </div>
                                 <label class="flex flex-col gap-1">
                                     <span class="text-zinc-400 text-xs font-bold uppercase tracking-wider">Texto Alt Imagem</span>
                                     <input id="admin-alt-${produto.id}" type="text" value="${escapeHtml(produto.texto_alt || '')}"
@@ -1562,13 +1580,118 @@
                     throw new Error(data.detail || 'Não foi possível cadastrar o produto.');
                 }
 
-                setAdminStatus('Produto cadastrado com sucesso!');
+                const fotoInput = document.getElementById('new-prod-foto');
+                const foto = fotoInput?.files?.[0];
+                let mensagemFinal = 'Produto cadastrado com sucesso!';
+                let mensagemErro = false;
+                if (foto && data.produto?.id) {
+                    setAdminStatus('Produto cadastrado. Enviando a foto...');
+                    try {
+                        await enviarFotoProduto(data.produto.id, foto, adminKey);
+                        mensagemFinal = 'Produto cadastrado com foto!';
+                    } catch (fotoErro) {
+                        console.error(fotoErro);
+                        mensagemFinal = `Produto cadastrado, mas a foto falhou: ${fotoErro.message}. Use "Trocar foto" na lista.`;
+                        mensagemErro = true;
+                    }
+                }
                 document.getElementById('new-product-form').reset();
+                previewNovaFoto(null);
                 await loadAdminProducts(false);
+                setAdminStatus(mensagemFinal, mensagemErro);
             } catch (error) {
                 console.error(error);
                 setAdminStatus(error.message || 'Erro ao cadastrar produto.', true);
             }
+        }
+
+        // ---------- Fotos dos produtos ----------
+        // A foto e reduzida no navegador (lado maior de 800 px, JPEG) antes do envio:
+        // fica leve para guardar no banco e para carregar no totem.
+        const FOTO_LADO_MAXIMO = 800;
+
+        async function reduzirFoto(arquivo) {
+            const url = URL.createObjectURL(arquivo);
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el);
+                    el.onerror = () => reject(new Error('Não foi possível ler essa imagem.'));
+                    el.src = url;
+                });
+                const escala = Math.min(1, FOTO_LADO_MAXIMO / Math.max(img.naturalWidth, img.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.naturalWidth * escala);
+                canvas.height = Math.round(img.naturalHeight * escala);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; // PNG transparente vira fundo branco no JPEG
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                return await new Promise((resolve, reject) =>
+                    canvas.toBlob(b => b ? resolve(b) : reject(new Error('Falha ao processar a foto.')), 'image/jpeg', 0.82)
+                );
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        async function enviarFotoProduto(productId, arquivo, adminKey) {
+            const foto = await reduzirFoto(arquivo);
+            const formData = new FormData();
+            formData.append('foto', foto, `produto_${productId}.jpg`);
+            const response = await fetch(`${BACKEND_URL}/admin/produto/${productId}/imagem`, {
+                method: 'POST',
+                headers: { 'X-Admin-Key': adminKey },
+                body: formData,
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.detail || 'Não foi possível enviar a foto.');
+            }
+            return data.imagem;
+        }
+
+        async function trocarFotoProduto(productId, input) {
+            const arquivo = input?.files?.[0];
+            if (!arquivo) return;
+            const adminKey = (document.getElementById('admin-key-input')?.value || '').trim();
+            if (!adminKey) {
+                setAdminStatus('Informe a chave administrativa antes de enviar a foto.', true);
+                input.value = '';
+                return;
+            }
+            setAdminStatus(`Enviando a foto do produto ${productId}...`);
+            try {
+                const novaUrl = await enviarFotoProduto(productId, arquivo, adminKey);
+                // Mantem o campo e a lista em memoria com a URL nova, para que "Salvar" nao volte a foto antiga
+                const campo = document.getElementById(`admin-image-${productId}`);
+                if (campo) campo.value = novaUrl;
+                const preview = document.getElementById(`admin-photo-preview-${productId}`);
+                if (preview) preview.src = resolveBackendUrl(novaUrl);
+                adminProducts = adminProducts.map(p => p.id === productId ? { ...p, imagem: novaUrl } : p);
+                setAdminStatus(`Foto do produto ${productId} atualizada. O totem já mostra a nova foto.`);
+            } catch (error) {
+                console.error(error);
+                setAdminStatus(error.message || 'Erro ao enviar a foto.', true);
+            } finally {
+                input.value = '';
+            }
+        }
+
+        function previewNovaFoto(input) {
+            const preview = document.getElementById('new-prod-foto-preview');
+            if (!preview) return;
+            const arquivo = input?.files?.[0];
+            if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+            if (!arquivo) {
+                preview.classList.add('hidden');
+                preview.removeAttribute('src');
+                delete preview.dataset.url;
+                return;
+            }
+            preview.dataset.url = URL.createObjectURL(arquivo);
+            preview.src = preview.dataset.url;
+            preview.classList.remove('hidden');
         }
 
         function toggleAdminAutoRefresh() {

@@ -7,7 +7,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from routes import produtos, query, admin, atendente
+from routes import produtos, query, admin, atendente, imagens
 from services.llm_service import perguntar_llm
 from services.produtos_service import buscar_produto_db, contar_produtos_db
 from services import db_service
@@ -106,6 +106,7 @@ def _auto_init_postgres():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _auto_init_postgres()
+    db_service.garantir_tabela_imagens()
     yield
 
 
@@ -131,6 +132,7 @@ app.include_router(query.router)
 app.include_router(produtos.router)
 app.include_router(admin.router)
 app.include_router(atendente.router)
+app.include_router(imagens.router)
 
 
 @app.get("/")

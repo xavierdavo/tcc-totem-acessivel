@@ -114,3 +114,63 @@ def executemany(query: str, params_list) -> None:
             cur = conn.cursor()
             cur.executemany(pg_query, params_list)
 
+
+
+# ---------- Fotos dos produtos ----------
+# Ficam no proprio banco: no plano gratuito do Render o disco do servidor e apagado a cada
+# deploy/reinicio, e o PostgreSQL e permanente. Tabela separada para que as consultas de
+# produtos (SELECT *) nao carreguem imagens.
+
+_tabela_imagens_pronta = False
+
+
+def garantir_tabela_imagens() -> None:
+    global _tabela_imagens_pronta
+    if _tabela_imagens_pronta:
+        return
+    tipo_binario = "BYTEA" if usando_postgres() else "BLOB"
+    try:
+        execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS produto_imagens (
+                produto_id INTEGER PRIMARY KEY,
+                conteudo {tipo_binario} NOT NULL,
+                mime TEXT NOT NULL,
+                atualizado_em REAL NOT NULL
+            )
+            """
+        )
+        _tabela_imagens_pronta = True
+    except Exception as e:
+        print(f"[DB] Erro ao criar a tabela de imagens: {e}")
+
+
+def salvar_imagem_produto(produto_id: int, conteudo: bytes, mime: str, quando: float) -> None:
+    garantir_tabela_imagens()
+    execute("DELETE FROM produto_imagens WHERE produto_id = ?", (produto_id,))
+    execute(
+        "INSERT INTO produto_imagens (produto_id, conteudo, mime, atualizado_em) VALUES (?, ?, ?, ?)",
+        (produto_id, conteudo, mime, quando),
+    )
+
+
+def obter_imagem_produto(produto_id: int) -> dict | None:
+    garantir_tabela_imagens()
+    linha = fetchone("SELECT conteudo, mime FROM produto_imagens WHERE produto_id = ?", (produto_id,))
+    if not linha:
+        return None
+    # psycopg2 devolve memoryview para BYTEA
+    return {"conteudo": bytes(linha["conteudo"]), "mime": linha["mime"]}
+
+
+def excluir_imagem_produto(produto_id: int) -> None:
+    garantir_tabela_imagens()
+    execute("DELETE FROM produto_imagens WHERE produto_id = ?", (produto_id,))
+
+
+def excluir_imagens_da_categoria(categoria: str) -> None:
+    garantir_tabela_imagens()
+    execute(
+        "DELETE FROM produto_imagens WHERE produto_id IN (SELECT id FROM produtos WHERE categoria = ?)",
+        (categoria,),
+    )

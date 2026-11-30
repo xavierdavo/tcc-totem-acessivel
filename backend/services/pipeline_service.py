@@ -673,6 +673,12 @@ def buscar_produtos_sql(palavras_chave):
     return [formatar_produto(p) for p in produtos]
 
 
+def tipos_do_catalogo():
+    """Tipos de peca com estoque, lidos do banco: produtos cadastrados pelo admin entram sozinhos."""
+    linhas = db_service.fetchall("SELECT DISTINCT tipo FROM produtos WHERE estoque > 0 ORDER BY tipo")
+    return [str(l["tipo"]).strip().lower() for l in linhas if l.get("tipo") and str(l["tipo"]).strip()]
+
+
 def listar_amostra_catalogo(limite=6):
     genero = memoria.get("genero")
     produtos = db_service.fetchall(
@@ -1099,7 +1105,7 @@ async def responder_sobre_produtos(pergunta, produtos, idioma):
 
 
 async def responder_catalogo_geral(pergunta, idioma):
-    produtos = listar_amostra_catalogo(7)
+    produtos = listar_amostra_catalogo(3)
     for produto in produtos:
         memoria["produtos_mencionados"][produto["id"]] = produto
     memoria["ultimos_produtos"] = produtos[:3]
@@ -1108,8 +1114,11 @@ async def responder_catalogo_geral(pergunta, idioma):
 
     contexto = (
         "O usuario fez uma pergunta geral ou mal formulada sobre quais produtos existem na loja. "
-        "Interprete como pedido de continuidade do catalogo. Responda naturalmente, mencione as secoes "
-        "disponiveis e alguns exemplos reais abaixo. Nao diga que nenhum produto foi encontrado.\n"
+        "Responda em no maximo 2 frases curtas, pois o texto sera lido em voz alta: diga os tipos de "
+        "produto que a loja tem e cite os 3 exemplos abaixo pelo nome, sem listar precos. "
+        "Nao diga que nenhum produto foi encontrado.\n"
+        f"Tipos de produto da loja: {', '.join(tipos_do_catalogo())}.\n"
+        "Exemplos:\n"
         + "\n---\n".join([formatar_produto_para_contexto(p) for p in produtos])
     )
     todos_prods = list(memoria["produtos_mencionados"].values())
@@ -1873,8 +1882,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
     contexto = (
         "Conversa casual ou duvida geral. Responda naturalmente como assistente de uma loja de roupas. "
-        "A loja tem produtos cadastrados destes tipos: bones, bermudas, calcas, camisas, camisas polo, "
-        "casacos, moletom, saias, vestido, tenis, sandalias, oculos de sol, cintos, toucas e garrafas termicas. "
+        f"A loja tem produtos cadastrados destes tipos: {', '.join(tipos_do_catalogo())}. "
         "Nunca diga que a loja nao tem produtos; se fizer sentido, ofereca ajuda para encontrar um deles."
     )
     todos_prods = list(memoria["produtos_mencionados"].values())
