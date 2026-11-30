@@ -2319,51 +2319,22 @@
             }
         }
 
-        function criarSvgResumoRotas(produtos = []) {
-            const routes = [];
-            const seenSections = new Set();
-            produtos.forEach(product => {
-                const sectionNumber = parseInt(product.corredor);
-                if (!STORE_SECTIONS[sectionNumber] || seenSections.has(sectionNumber)) return;
-                seenSections.add(sectionNumber);
-                routes.push({
-                    productName: product.nome || "Produto",
-                    sectionNumber,
-                    section: getProductSection(product),
-                });
-            });
+        // Último trajeto desenhado para o cliente (o atendente recebe a mesma imagem)
+        let ultimoTrajetoMostrado = null;
 
-            routes.sort((a, b) => a.sectionNumber - b.sectionNumber);
-            const activeSections = new Set(routes.map(route => route.sectionNumber));
-            const routePaths = routes.map((route, index) => {
-                const pathD = getSectionRoutePath(route.sectionNumber);
-                const pin = STORE_LAYOUTS[route.sectionNumber]?.pin || { x: route.section.x, y: 220 };
-                const labelY = Math.max(40, pin.y - 28 - index * 16);
-                return `
-                    <path d="${pathD}" fill="none" stroke="#FFD700" stroke-dasharray="15,10" stroke-width="5" opacity="${Math.max(0.45, 1 - index * 0.12)}" />
-                    <g transform="translate(${pin.x}, ${pin.y})">
-                        <circle cx="0" cy="0" fill="#ef4444" r="13" stroke="#fff" stroke-width="3"></circle>
-                        <path d="M 0,0 L -9,-28 L 9,-28 Z" fill="#ef4444" />
-                    </g>
-                    <text x="${pin.x}" y="${labelY}" fill="#FFD700" font-size="18" font-family="sans-serif" font-weight="bold" text-anchor="middle">Rota ${index + 1}</text>
-                `;
-            }).join("");
+        function criarSvgResumoRotas(produtos = []) {
+            // Usa o trajeto que o cliente viu, se ele passa por todos os produtos do alerta;
+            // senão monta um trajeto novo a partir da entrada até esses produtos
+            const secoesAlerta = produtos.map(p => parseInt(p.corredor)).filter(n => STORE_SECTIONS[n]);
+            const secoesVistas = new Set((ultimoTrajetoMostrado?.trechos || []).map(t => t.sectionNumber));
+            const trajeto = ultimoTrajetoMostrado && secoesAlerta.every(n => secoesVistas.has(n))
+                ? ultimoTrajetoMostrado
+                : montarTrajeto(produtos, 0);
 
             return `
-                <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="sans-serif">
                     <rect x="0" y="0" width="1000" height="600" fill="#111111" />
-                    <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                    <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle">PROVADORES</text>
-                    <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                    <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
-                    <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                    <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
-                    <circle cx="125" cy="480" r="12" fill="#3b82f6" />
-                    <text x="125" y="455" fill="#3b82f6" font-size="14" font-family="sans-serif" font-weight="bold" text-anchor="middle">VOCE</text>
-                    <g fill="#131313" stroke-width="2">${buildInlineSectionRects(activeSections)}</g>
-                    <g font-size="24" font-family="sans-serif" font-weight="bold" text-anchor="middle">${buildInlineSectionNumbers(activeSections)}</g>
-                    <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections)}</g>
-                    ${routePaths}
+                    ${svgTrajetoConteudo(trajeto, false)}
                 </svg>
             `;
         }
@@ -2509,6 +2480,8 @@
                         mapDiv.innerHTML = criarCardTrajeto(results);
                     } else {
                         const p = results[0];
+                        const secaoMapa = parseInt(p.corredor);
+                        ultimoTrajetoMostrado = montarTrajeto([p], getEffectiveOrigin(posicaoUsuario, secaoMapa));
                         mapDiv.innerHTML = createMapCardHtml(p.nome, p.corredor, p);
                         registrarPosicaoUsuario(p.corredor);
                     }
@@ -2531,6 +2504,7 @@
 
         function encerrarSessao() {
             posicaoUsuario = 0;
+            ultimoTrajetoMostrado = null;
             sessaoAtiva = false;
             totemFalando = false;
             sessaoPausada = false;
@@ -3186,15 +3160,16 @@
         // Desenha o trajeto e move o "VOCÊ" para a última parada, para o próximo mapa continuar dali
         function criarCardTrajeto(products) {
             const trajeto = montarTrajeto(products);
+            ultimoTrajetoMostrado = trajeto;
             const html = createMultiRouteMapCardHtml(products, trajeto);
             const ultima = trajeto.trechos[trajeto.trechos.length - 1];
             if (ultima) registrarPosicaoUsuario(ultima.sectionNumber);
             return html;
         }
 
-        function createMultiRouteMapCardHtml(products, trajeto = montarTrajeto(products)) {
-            const pt = currentLang === 'pt';
-            const etapa = pt ? "Etapa" : "Step";
+        // Desenho do trajeto (corredores, seções, "VOCÊ", linha contínua e etapas numeradas).
+        // É o mesmo na tela do totem e na imagem enviada ao atendente pelo Telegram.
+        function svgTrajetoConteudo(trajeto, animado = true) {
             const { origemId, trechos } = trajeto;
             const activeSections = new Set(trechos.map(t => t.sectionNumber));
 
@@ -3206,7 +3181,7 @@
             }));
             const linha = pontosTrajeto.length > 1 ? `
                 <path d="${pointsToPath(pontosTrajeto)}" fill="none" stroke="#FFD700" stroke-dasharray="15,10" stroke-width="6" stroke-linejoin="round">
-                    <animate attributeName="stroke-dashoffset" from="100" to="0" dur="2s" repeatCount="indefinite" />
+                    ${animado ? '<animate attributeName="stroke-dashoffset" from="100" to="0" dur="2s" repeatCount="indefinite" />' : ''}
                 </path>` : "";
 
             // Pino de cada parada com o número da etapa
@@ -3225,6 +3200,27 @@
                 `;
             }).join("");
 
+            return `
+                <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
+                <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle">PROVADORES</text>
+                <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
+                <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
+                <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
+                <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
+                ${buildUserMarkerSvg(origemId)}
+                <g>${buildInlineSectionRects(activeSections)}</g>
+                <g font-size="24" font-family="sans-serif" font-weight="bold" text-anchor="middle">${buildInlineSectionNumbers(activeSections)}</g>
+                <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections)}</g>
+                ${linha}
+                ${pinos}
+            `;
+        }
+
+        function createMultiRouteMapCardHtml(products, trajeto = montarTrajeto(products)) {
+            const pt = currentLang === 'pt';
+            const etapa = pt ? "Etapa" : "Step";
+            const { trechos } = trajeto;
+
             const listaEtapas = trechos.map((t, index) => {
                 const isSpecial = t.sectionNumber >= 8;
                 const local = isSpecial ? t.section.label : `${pt ? "Sessão" : "Section"} ${t.sectionNumber} - ${t.section.label}`;
@@ -3237,7 +3233,6 @@
                     </li>
                 `;
             }).join("");
-            const routePaths = linha + pinos;
             const routeList = listaEtapas;
 
             return `
@@ -3256,17 +3251,7 @@
                     </ol>
                     <div class="w-full bg-zinc-950 rounded-xl relative overflow-hidden map-grid aspect-[5/3] border border-zinc-800">
                         <svg class="w-full h-full p-2" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
-                            <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle" data-i18n="fitting_rooms">PROVADORES</text>
-                            <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
-                            <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
-                            ${buildUserMarkerSvg(origemId)}
-                            <g>${buildInlineSectionRects(activeSections)}</g>
-                            <g font-size="24" font-family="sans-serif" font-weight="bold" text-anchor="middle">${buildInlineSectionNumbers(activeSections)}</g>
-                            <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections)}</g>
-                            ${routePaths}
+                            ${svgTrajetoConteudo(trajeto)}
                         </svg>
                     </div>
                 </div>
