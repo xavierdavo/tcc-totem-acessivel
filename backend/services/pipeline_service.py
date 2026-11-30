@@ -1,3 +1,4 @@
+import difflib
 import os
 import re
 import time
@@ -181,16 +182,23 @@ def token_match(texto, token):
     variantes = {token}
     if len(token) > 3 and token.endswith("s"):
         variantes.add(token[:-1])
+    # Cor concorda com a peca: "camisa branco" tem que achar "Camisa Branca" (e vice-versa)
+    for base in list(variantes):
+        if base in CORES_CONHECIDAS and base[-1] in "oa":
+            variantes.add(base[:-1] + ("a" if base[-1] == "o" else "o"))
     # Busca por palavra inteira (evita "vestido" bater em "revestido" ou na descricao de outro produto)
     palavras = set(texto.replace("-", " ").split())
     return any(variante in palavras for variante in variantes)
 
 
 def detectar_genero(tokens):
-    texto = " ".join(normalizar_texto(token) for token in tokens)
-    if any(palavra in texto for palavra in ["feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres"]):
+    # Compara palavra inteira: "mas" (conjuncao) nao e masculino, e "women" nao contem "men"
+    palavras = {normalizar_texto(token).strip(".,?!") for token in tokens}
+    if palavras & {"feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres",
+                   "women", "woman", "female", "ladies"}:
         return "fem"
-    if any(palavra in texto for palavra in ["masculino", "masculina", "masculinos", "masculinas", "masc", "mas", "homem", "homens"]):
+    if palavras & {"masculino", "masculina", "masculinos", "masculinas", "masc", "homem", "homens",
+                   "men", "man", "male"}:
         return "mas"
     return None
 
@@ -260,8 +268,20 @@ def limpar_tokens_busca(palavras_chave, palavras_validas=None):
         "calcados": "calcado",
         "camiseta": "camisa",
         "camisetas": "camisa",
+        # Ingles (o totem tambem atende em ingles e o banco esta em portugues)
+        "shirt": "camisa", "shirts": "camisa", "tshirt": "camisa", "blouse": "camisa",
+        "pants": "calca", "trousers": "calca", "dress": "vestido", "skirt": "saia",
+        "cap": "bone", "hat": "bone", "sneaker": "tenis", "sneakers": "tenis",
+        "shoes": "tenis", "sandal": "sandalia", "sandals": "sandalia",
+        "coat": "casaco", "jacket": "casaco", "hoodie": "moletom", "sweatshirt": "moletom",
+        "sunglasses": "oculos", "glasses": "oculos", "belt": "cinto", "beanie": "touca",
+        "bottle": "garrafa",
+        "white": "branco", "black": "preto", "red": "vermelho", "blue": "azul",
+        "green": "verde", "brown": "marrom", "gray": "cinza", "grey": "cinza", "beige": "bege",
     }
-    
+    stopwords.update({"mas", "women", "woman", "men", "man", "female", "male", "ladies",
+                      "you", "have", "the", "any", "want", "need", "looking", "for", "some"})
+
     limpos = []
     for palavra in palavras_chave:
         p_clean = normalizar_texto(palavra.strip(".,?!"))
@@ -276,6 +296,7 @@ def limpar_tokens_busca(palavras_chave, palavras_validas=None):
         if (len(p_clean) <= 2 and not is_tamanho) or p_clean in stopwords:
             continue
         p_norm = sinonimos.get(p_clean, p_clean)
+        p_norm = corrigir_tipo_transcrito(p_norm)
         
         # Se temos palavras válidas da IA, filtramos tipos conhecidos que não estejam nas válidas
         if palavras_validas is not None:
@@ -319,6 +340,20 @@ TOKENS_GENERO = {
     "feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres",
     "masculino", "masculina", "masculinos", "masculinas", "masc", "mas", "homem", "homens"
 }
+
+
+def corrigir_tipo_transcrito(token):
+    """
+    Corrige erros comuns da transcricao de voz em nomes de pecas ("teins" -> "tenis",
+    "cauca" -> "calca"). So vale para palavras de 5+ letras e semelhanca alta, para nao
+    transformar palavras comuns (ex.: "sair") em pecas de roupa.
+    """
+    if len(token) < 5 or token in TIPOS_CONHECIDOS or token in CORES_CONHECIDAS:
+        return token
+    if len(token) > 5 and token.endswith("s") and token[:-1] in TIPOS_CONHECIDOS:
+        return token
+    parecidos = difflib.get_close_matches(token, TIPOS_CONHECIDOS, n=1, cutoff=0.8)
+    return parecidos[0] if parecidos else token
 
 
 def extrair_segmentos_busca(texto_baixo, palavras_validas=None):
@@ -376,9 +411,16 @@ def obter_tipo_segmento(tokens):
 
 def ordenar_por_aderencia(produtos, tipo_base=None, atributos=None):
     atributos = atributos or []
+
+    def texto_principal(p):
+        # Nome e cor pesam mais que a descricao ("calca jeans" nao deve perder para uma
+        # "Calca Flare" so porque a descricao dela cita jeans)
+        return normalizar_texto(f"{obter_campo(p, 'nome')} {obter_campo(p, 'cor')}")
+
     ordenados = sorted(
         produtos,
         key=lambda p: (
+            -sum(1 for atributo in atributos if token_match(texto_principal(p), atributo)),
             -sum(1 for atributo in atributos if token_match(texto_produto(p), atributo)),
             0 if tipo_base and token_match(texto_produto(p), tipo_base) else 1,
             normalizar_texto(obter_campo(p, "nome")),
@@ -769,7 +811,23 @@ def is_pedido_catalogo(texto_baixo):
     return any(termo in texto for termo in termos_catalogo) and not is_pedido_mapa(texto_baixo)
 
 
+def is_pergunta_o_que_tem(texto_baixo):
+    """Perguntas abertas sobre o que a loja vende ("o que vocês têm aí?", "what do you have?")."""
+    texto = normalizar_texto(texto_baixo).strip(" .,?!")
+    padroes = [
+        r"^(e\s+)?o\s+que\s+(voces|voce|vcs|vc)?\s*(tem|tens|vendem|vende)\b",
+        r"^(e\s+)?o\s+que\s+(tem|vende|vendem)\s+(ai|aqui|na loja|de bom)\b",
+        r"^(e\s+)?o\s+que\s+(tem|vende|vendem)$",
+        r"\bwhat\s+do\s+you\s+(have|sell)\b",
+    ]
+    return any(re.search(padrao, texto) for padrao in padroes)
+
+
 def is_pedido_catalogo_geral(texto_baixo):
+    if is_pergunta_o_que_tem(texto_baixo) and not is_pedido_mapa(texto_baixo):
+        tokens = [t for t in limpar_tokens_busca(extrair_palavras_busca(texto_baixo)) if t in TIPOS_CONHECIDOS]
+        if not tokens:
+            return True
     if not is_pedido_catalogo(texto_baixo):
         return False
     tokens = limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
@@ -801,7 +859,10 @@ def is_confirmacao_compra(texto_baixo):
         "quero comprar esses", "quero comprar estas", "quero comprar esses produtos",
         "vou querer", "vou quere", "quero querer",
         "vou pegar", "quero pegar",
-        "vou ficar com", "fico com", "fechado vou levar", "perfeito vou levar"
+        "vou ficar com", "fico com", "fechado vou levar", "perfeito vou levar",
+        # Depois de escolher, "quero pagar" e pedido para ir ao caixa, nao duvida sobre pagamento
+        "quero pagar", "vou pagar", "posso pagar", "quero finalizar", "finalizar a compra",
+        "finalizar compra", "fechar a compra", "fechar compra",
     ]
     return any(termo in texto for termo in termos_compra)
 
@@ -1604,6 +1665,24 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         intencao = "NOVA_BUSCA"
         palavras = extrair_palavras_busca(texto_baixo)
 
+    # "e em cinza?" logo depois de ver casacos: e a mesma peca em outra cor, nao conversa casual
+    if intencao in ("OUTROS", "SOBRE_PRODUTO") and memoria.get("tipo_ativo"):
+        tokens_frase = limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
+        cores_citadas = [t for t in tokens_frase if t in CORES_CONHECIDAS]
+        frase_curta = len(texto_baixo.split()) <= 5
+        # Em SOBRE_PRODUTO so redireciona se a cor nao esta entre as pecas ja mostradas,
+        # para nao atrapalhar perguntas como "quanto custa a preta?"
+        cor_fora_da_tela = all(
+            not any(token_match(texto_produto(p), cor) for p in produtos_memoria) for cor in cores_citadas
+        )
+        if (
+            cores_citadas and frase_curta
+            and (intencao == "OUTROS" or cor_fora_da_tela)
+            and not any(obter_tipo_segmento([t]) for t in tokens_frase)
+        ):
+            intencao = "NOVA_BUSCA"
+            palavras = cores_citadas
+
     print(f"Intencao: {intencao} | Palavras: {palavras}")
 
     if intencao == "NOVA_BUSCA":
@@ -1792,7 +1871,12 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
     if intencao != "OUTROS" and produtos_memoria:
         return await responder_sobre_produtos(pergunta, produtos_memoria, idioma)
 
-    contexto = "Conversa casual ou duvida geral. Responda naturalmente como assistente de uma loja de roupas."
+    contexto = (
+        "Conversa casual ou duvida geral. Responda naturalmente como assistente de uma loja de roupas. "
+        "A loja tem produtos cadastrados destes tipos: bones, bermudas, calcas, camisas, camisas polo, "
+        "casacos, moletom, saias, vestido, tenis, sandalias, oculos de sol, cintos, toucas e garrafas termicas. "
+        "Nunca diga que a loja nao tem produtos; se fizer sentido, ofereca ajuda para encontrar um deles."
+    )
     todos_prods = list(memoria["produtos_mencionados"].values())
     resposta = await perguntar_llm(
         pergunta,

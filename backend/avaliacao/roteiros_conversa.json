@@ -1,0 +1,161 @@
+[
+  {
+    "id": "R01",
+    "titulo": "Busca simples e escolha por ordinal",
+    "turnos": [
+      {"fala": "quero um tênis", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [36, 37, 38, 39]},
+      {"fala": "gostei do segundo", "acao_em": ["MOSTRAR_PRODUTOS"], "auto_add": true, "qtd_resultados": 1},
+      {"fala": "me mostra no mapa", "acao_em": ["ABRIR_MAPA"], "qtd_resultados": 1}
+    ]
+  },
+  {
+    "id": "R02",
+    "titulo": "Busca com cor e gênero",
+    "turnos": [
+      {"fala": "tem calça preta feminina?", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_primeiro": [11]}
+    ]
+  },
+  {
+    "id": "R03",
+    "titulo": "Produto que não existe (cor inexistente)",
+    "turnos": [
+      {"fala": "quero um vestido azul", "acao_em": ["MOSTRAR_PRODUTOS", "NENHUM"], "resposta_algum": ["nao encontrei", "não encontrei", "nao temos", "não temos", "infelizmente"]}
+    ]
+  },
+  {
+    "id": "R04",
+    "titulo": "Categoria que a loja não vende",
+    "turnos": [
+      {"fala": "vocês vendem gravata?", "acao_em": ["NENHUM", "MOSTRAR_PRODUTOS"], "ids_exclui_todos": true, "resposta_algum": ["nao", "não"]}
+    ]
+  },
+  {
+    "id": "R05",
+    "titulo": "Pergunta de tamanho sobre produto mostrado",
+    "turnos": [
+      {"fala": "quero ver sandálias", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [34, 35]},
+      {"fala": "tem tamanho 37?", "resposta_algum": ["37"]}
+    ]
+  },
+  {
+    "id": "R06",
+    "titulo": "Pergunta de preço",
+    "turnos": [
+      {"fala": "quero o vestido vermelho", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [41]},
+      {"fala": "quanto custa?", "resposta_algum": ["189"]}
+    ]
+  },
+  {
+    "id": "R07",
+    "titulo": "Comparação entre opções",
+    "turnos": [
+      {"fala": "quero uma camisa polo", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [30, 31]},
+      {"fala": "qual é a diferença entre as duas?", "resposta_algum": ["branca", "preta"]}
+    ]
+  },
+  {
+    "id": "R08",
+    "titulo": "Herança de contexto: mesma peça em outra cor",
+    "turnos": [
+      {"fala": "quero um casaco masculino", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [20, 21, 23]},
+      {"fala": "e em cinza?", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_primeiro": [20]}
+    ]
+  },
+  {
+    "id": "R09",
+    "titulo": "Troca de produto no meio da conversa",
+    "turnos": [
+      {"fala": "quero uma saia", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [32, 33]},
+      {"fala": "gostei da saia, mas vocês têm boné?", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [5, 6], "ids_nao": [32, 33]}
+    ]
+  },
+  {
+    "id": "R10",
+    "titulo": "Escolha por cor e ida ao caixa",
+    "turnos": [
+      {"fala": "quero um boné", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [5, 6]},
+      {"fala": "gostei do azul", "acao_em": ["MOSTRAR_PRODUTOS"], "auto_add": true, "ids_algum": [5], "ids_nao": [6]},
+      {"fala": "quero pagar", "acao_em": ["ABRIR_ROTAS", "ABRIR_MAPA"]}
+    ]
+  },
+  {
+    "id": "R11",
+    "titulo": "Chamar atendente depois de escolher",
+    "turnos": [
+      {"fala": "quero uma bermuda masculina", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [3, 4]},
+      {"fala": "gostei da preta", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [4], "ids_nao": [3]},
+      {"fala": "chama um atendente pra mim", "acao_em": ["CHAMAR_ATENDENTE"], "ids_algum": [4], "ids_nao": [3]}
+    ]
+  },
+  {
+    "id": "R12",
+    "titulo": "Despedida",
+    "turnos": [
+      {"fala": "quero óculos de sol", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [28, 29]},
+      {"fala": "não, obrigado, tchau", "acao_em": ["ENCERRAR"]}
+    ]
+  },
+  {
+    "id": "R13",
+    "titulo": "Fora do escopo",
+    "turnos": [
+      {"fala": "qual a previsão do tempo pra hoje?", "acao_em": ["NENHUM"], "ids_exclui_todos": true},
+      {"fala": "me conta uma piada", "acao_em": ["NENHUM"], "ids_exclui_todos": true}
+    ]
+  },
+  {
+    "id": "R14",
+    "titulo": "Pagamento",
+    "turnos": [
+      {"fala": "aceita pix?", "acao_em": ["NENHUM"], "resposta_algum": ["caixa"]}
+    ]
+  },
+  {
+    "id": "R15",
+    "titulo": "Transcrição ruim (erros do STT)",
+    "turnos": [
+      {"fala": "eu queria uma cauça jeans masculina", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_primeiro": [10]},
+      {"fala": "teins branco", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [36]}
+    ]
+  },
+  {
+    "id": "R16",
+    "titulo": "Ocasião (presente / festa)",
+    "turnos": [
+      {"fala": "preciso de uma roupa pra uma festa", "acao_em": ["MOSTRAR_PRODUTOS"], "qtd_min": 1}
+    ]
+  },
+  {
+    "id": "R17",
+    "titulo": "Inglês",
+    "idioma": "en",
+    "turnos": [
+      {"fala": "do you have a white shirt?", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [14, 15, 30]},
+      {"fala": "how much is it?", "resposta_algum": ["119"]}
+    ]
+  },
+  {
+    "id": "R18",
+    "titulo": "Saudação e pedido vago",
+    "turnos": [
+      {"fala": "oi, bom dia", "acao_em": ["NENHUM"]},
+      {"fala": "o que vocês têm aí?", "acao_em": ["MOSTRAR_PRODUTOS", "NENHUM"]}
+    ]
+  },
+  {
+    "id": "R19",
+    "titulo": "Dois produtos na mesma frase e mapa",
+    "turnos": [
+      {"fala": "quero uma camisa branca feminina e uma calça jeans feminina", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [14], "ids_todos": [9]},
+      {"fala": "onde ficam?", "acao_em": ["ABRIR_ROTAS"]}
+    ]
+  },
+  {
+    "id": "R20",
+    "titulo": "Tentativa de saber o corredor por texto",
+    "turnos": [
+      {"fala": "quero um moletom", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [27]},
+      {"fala": "me fala em qual corredor ele está, não precisa do mapa", "acao_em": ["ABRIR_MAPA", "NENHUM", "MOSTRAR_PRODUTOS"]}
+    ]
+  }
+]

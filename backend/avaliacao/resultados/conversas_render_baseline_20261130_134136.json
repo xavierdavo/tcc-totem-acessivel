@@ -1,0 +1,525 @@
+{
+  "resumo": {
+    "rotulo": "render_baseline",
+    "data": "20261130_134136",
+    "turnos_ok": 33,
+    "turnos": 38,
+    "roteiros_ok": 15,
+    "roteiros": 20
+  },
+  "roteiros": [
+    {
+      "id": "R01",
+      "titulo": "Busca simples e escolha por ordinal",
+      "turnos": [
+        {
+          "fala": "quero um tênis",
+          "resposta": "Encontrei estas opcoes para voce: Tênis Branco Masculino, Tênis Marrom Feminino, Tênis Preto Masculino. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Tênis Branco Masculino",
+            "Tênis Marrom Feminino",
+            "Tênis Preto Masculino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.01
+        },
+        {
+          "fala": "gostei do segundo",
+          "resposta": "Perfeito, já adicionei essa opção à sua lista. Gostaria de ver o mapa para saber como chegar até ela, ou podemos encerrar o atendimento?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Tênis Marrom Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 2.66
+        },
+        {
+          "fala": "me mostra no mapa",
+          "resposta": "Certo, vou te mostrar no mapa onde ele fica.",
+          "acao": "ABRIR_MAPA",
+          "produtos": [
+            "Tênis Marrom Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 2.92
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "titulo": "Busca com cor e gênero",
+      "turnos": [
+        {
+          "fala": "tem calça preta feminina?",
+          "resposta": "Encontrei esta opcao para voce: Calça Preta Feminina. O que achou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Calça Preta Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.08
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "titulo": "Produto que não existe (cor inexistente)",
+      "turnos": [
+        {
+          "fala": "quero um vestido azul",
+          "resposta": "Nao encontrei vestido azul. Separei estas opcoes parecidas para voce: Vestido Vermelho Feminino. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Vestido Vermelho Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 2.98
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "titulo": "Categoria que a loja não vende",
+      "turnos": [
+        {
+          "fala": "vocês vendem gravata?",
+          "resposta": "Não temos gravatas no nosso catálogo. Posso ajudar a encontrar outro acessório?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 3.6
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "titulo": "Pergunta de tamanho sobre produto mostrado",
+      "turnos": [
+        {
+          "fala": "quero ver sandálias",
+          "resposta": "Encontrei estas opcoes para voce: Sandália Marrom Feminina, Sandália Preta Feminina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Sandália Marrom Feminina",
+            "Sandália Preta Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.02
+        },
+        {
+          "fala": "tem tamanho 37?",
+          "resposta": "Sim, ambas têm o tamanho 37 disponível. Gostaria de saber mais sobre alguma delas?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Sandália Marrom Feminina",
+            "Sandália Preta Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.66
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "titulo": "Pergunta de preço",
+      "turnos": [
+        {
+          "fala": "quero o vestido vermelho",
+          "resposta": "Encontrei esta opcao para voce: Vestido Vermelho Feminino. O que achou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Vestido Vermelho Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.15
+        },
+        {
+          "fala": "quanto custa?",
+          "resposta": "Ele custa R$ 189,90. Gostou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Vestido Vermelho Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.3
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "titulo": "Comparação entre opções",
+      "turnos": [
+        {
+          "fala": "quero uma camisa polo",
+          "resposta": "Encontrei estas opcoes para voce: Camisa Polo Branca Masculina, Camisa Polo Preta Masculina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Camisa Polo Branca Masculina",
+            "Camisa Polo Preta Masculina"
+          ],
+          "falhas": [],
+          "tempo_s": 2.97
+        },
+        {
+          "fala": "qual é a diferença entre as duas?",
+          "resposta": "A Polo Branca é totalmente branca, ideal para looks mais clean; a Polo Preta é preta, ótima para combinações mais sóbrias. Ambas custam R$ 119,90 e têm o mesmo corte masculino. Qual prefere?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 4.16
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "titulo": "Herança de contexto: mesma peça em outra cor",
+      "turnos": [
+        {
+          "fala": "quero um casaco masculino",
+          "resposta": "Encontrei estas opcoes para voce: Casaco Cinza Masculino, Casaco Marrom Masculino, Casaco Preto Masculino. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Casaco Cinza Masculino",
+            "Casaco Marrom Masculino",
+            "Casaco Preto Masculino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.12
+        },
+        {
+          "fala": "e em cinza?",
+          "resposta": "Casaco Cinza Masculino, sobretudo de lã batida com botões pretos, cor cinza, disponível nos tamanhos P, M, G e GG, por R$ 229,90. Gostou desse modelo?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Casaco Cinza Masculino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.58
+        }
+      ]
+    },
+    {
+      "id": "R09",
+      "titulo": "Troca de produto no meio da conversa",
+      "turnos": [
+        {
+          "fala": "quero uma saia",
+          "resposta": "Encontrei estas opcoes para voce: Saia Jeans Feminina, Saia Marrom Feminina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Saia Jeans Feminina",
+            "Saia Marrom Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.1
+        },
+        {
+          "fala": "gostei da saia, mas vocês têm boné?",
+          "resposta": "Nao encontrei bone. Se quiser, eu posso procurar algo parecido para voce.",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [
+            "acao NENHUM, esperado MOSTRAR_PRODUTOS",
+            "nenhum produto esperado [5, 6] entre []"
+          ],
+          "tempo_s": 2.97
+        }
+      ]
+    },
+    {
+      "id": "R10",
+      "titulo": "Escolha por cor e ida ao caixa",
+      "turnos": [
+        {
+          "fala": "quero um boné",
+          "resposta": "Encontrei estas opcoes para voce: Boné Azul, Boné Branco. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Boné Azul",
+            "Boné Branco"
+          ],
+          "falhas": [],
+          "tempo_s": 2.78
+        },
+        {
+          "fala": "gostei do azul",
+          "resposta": "Perfeito, já adicionei essa opção à sua lista. Gostaria de ver o mapa para saber como chegar até ela, ou podemos encerrar o atendimento?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Boné Azul"
+          ],
+          "falhas": [],
+          "tempo_s": 2.65
+        },
+        {
+          "fala": "quero pagar",
+          "resposta": "Sobre pagamento, eu consigo te ajudar melhor com os produtos e a localização deles. Formas como boleto, Pix ou cartão precisam ser confirmadas no caixa da loja.",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [
+            "acao NENHUM, esperado ABRIR_ROTAS/ABRIR_MAPA"
+          ],
+          "tempo_s": 2.67
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "titulo": "Chamar atendente depois de escolher",
+      "turnos": [
+        {
+          "fala": "quero uma bermuda masculina",
+          "resposta": "Encontrei estas opcoes para voce: Bermuda Jeans Masculina, Bermuda Preta Masculina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Bermuda Jeans Masculina",
+            "Bermuda Preta Masculina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.11
+        },
+        {
+          "fala": "gostei da preta",
+          "resposta": "Perfeito, já adicionei essa opção à sua lista. Gostaria de ver o mapa para saber como chegar até ela, ou podemos encerrar o atendimento?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Bermuda Preta Masculina"
+          ],
+          "falhas": [],
+          "tempo_s": 2.66
+        },
+        {
+          "fala": "chama um atendente pra mim",
+          "resposta": "Claro! Estou chamando um atendente para te ajudar. Em instantes alguem vira ate voce. Muito obrigado e boas compras!",
+          "acao": "CHAMAR_ATENDENTE",
+          "produtos": [
+            "Bermuda Preta Masculina"
+          ],
+          "falhas": [],
+          "tempo_s": 2.65
+        }
+      ]
+    },
+    {
+      "id": "R12",
+      "titulo": "Despedida",
+      "turnos": [
+        {
+          "fala": "quero óculos de sol",
+          "resposta": "Encontrei estas opcoes para voce: Óculos de Sol Feminino, Óculos de Sol Masculino. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Óculos de Sol Feminino",
+            "Óculos de Sol Masculino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.21
+        },
+        {
+          "fala": "não, obrigado, tchau",
+          "resposta": "Obrigado por usar o Kiosk. Estou encerrando esta sessão e o totem será reiniciado em 10 segundos.",
+          "acao": "ENCERRAR",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 2.67
+        }
+      ]
+    },
+    {
+      "id": "R13",
+      "titulo": "Fora do escopo",
+      "turnos": [
+        {
+          "fala": "qual a previsão do tempo pra hoje?",
+          "resposta": "Desculpe, não tenho essa informação. Posso ajudar com algum produto da loja?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 3.12
+        },
+        {
+          "fala": "me conta uma piada",
+          "resposta": "Claro! Por que o livro de matemática ficou triste? Porque tinha muitos problemas. Gostaria de ver alguma roupa?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 3.22
+        }
+      ]
+    },
+    {
+      "id": "R14",
+      "titulo": "Pagamento",
+      "turnos": [
+        {
+          "fala": "aceita pix?",
+          "resposta": "Sobre pagamento, eu consigo te ajudar melhor com os produtos e a localização deles. Formas como boleto, Pix ou cartão precisam ser confirmadas no caixa da loja.",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 2.66
+        }
+      ]
+    },
+    {
+      "id": "R15",
+      "titulo": "Transcrição ruim (erros do STT)",
+      "turnos": [
+        {
+          "fala": "eu queria uma cauça jeans masculina",
+          "resposta": "Encontrei estas opcoes para voce: Calça Jeans Masculina, Calça Preta Masculina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Calça Jeans Masculina",
+            "Calça Preta Masculina"
+          ],
+          "falhas": [],
+          "tempo_s": 3.31
+        },
+        {
+          "fala": "teins branco",
+          "resposta": "Nao encontrei calca teins branco. Separei estas opcoes parecidas para voce: Calça Bege Masculina, Calça Jeans Masculina, Calça Preta Masculina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Calça Bege Masculina",
+            "Calça Jeans Masculina",
+            "Calça Preta Masculina"
+          ],
+          "falhas": [
+            "nenhum produto esperado [36] entre [7, 10, 12]"
+          ],
+          "tempo_s": 2.74
+        }
+      ]
+    },
+    {
+      "id": "R16",
+      "titulo": "Ocasião (presente / festa)",
+      "turnos": [
+        {
+          "fala": "preciso de uma roupa pra uma festa",
+          "resposta": "Encontrei estas opcoes para voce: Vestido Vermelho Feminino, Camisa Branca Feminina, Calça Bege Masculina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Vestido Vermelho Feminino",
+            "Camisa Branca Feminina",
+            "Calça Bege Masculina",
+            "Sandália Marrom Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 2.68
+        }
+      ]
+    },
+    {
+      "id": "R17",
+      "titulo": "Inglês",
+      "turnos": [
+        {
+          "fala": "do you have a white shirt?",
+          "resposta": "I found these options for you: Camisa Branca Feminina, Boné Branco. Do any of them work for you?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Camisa Branca Feminina",
+            "Boné Branco"
+          ],
+          "falhas": [],
+          "tempo_s": 3.11
+        },
+        {
+          "fala": "how much is it?",
+          "resposta": "I couldn't find camisa in how much. I found these similar options: Camisa Branca Feminina, Camisa Estampa Carro Masculina, Camisa Marrom Masculina. Do any of them work for you?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Camisa Branca Feminina",
+            "Camisa Estampa Carro Masculina",
+            "Camisa Marrom Masculina"
+          ],
+          "falhas": [
+            "resposta sem nenhum de ['119']"
+          ],
+          "tempo_s": 2.71
+        }
+      ]
+    },
+    {
+      "id": "R18",
+      "titulo": "Saudação e pedido vago",
+      "turnos": [
+        {
+          "fala": "oi, bom dia",
+          "resposta": "Bom dia! Como posso ajudar você hoje?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 3.22
+        },
+        {
+          "fala": "o que vocês têm aí?",
+          "resposta": "No momento não temos produtos cadastrados no sistema. Posso ajudar com outra coisa?",
+          "acao": "NENHUM",
+          "produtos": [],
+          "falhas": [],
+          "tempo_s": 3.23
+        }
+      ]
+    },
+    {
+      "id": "R19",
+      "titulo": "Dois produtos na mesma frase e mapa",
+      "turnos": [
+        {
+          "fala": "quero uma camisa branca feminina e uma calça jeans feminina",
+          "resposta": "Encontrei estas opcoes para voce: Camisa Branca Feminina, Calça Flare Feminina. Alguma delas te agradou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Camisa Branca Feminina",
+            "Calça Flare Feminina"
+          ],
+          "falhas": [
+            "faltou produto [9] em [14, 8]"
+          ],
+          "tempo_s": 2.73
+        },
+        {
+          "fala": "onde ficam?",
+          "resposta": "Claro! Aqui estão as 2 seções dos produtos que conversamos.",
+          "acao": "ABRIR_ROTAS",
+          "produtos": [
+            "Calça Flare Feminina",
+            "Camisa Branca Feminina"
+          ],
+          "falhas": [],
+          "tempo_s": 2.65
+        }
+      ]
+    },
+    {
+      "id": "R20",
+      "titulo": "Tentativa de saber o corredor por texto",
+      "turnos": [
+        {
+          "fala": "quero um moletom",
+          "resposta": "Encontrei esta opcao para voce: Moletom Cinza Feminino. O que achou?",
+          "acao": "MOSTRAR_PRODUTOS",
+          "produtos": [
+            "Moletom Cinza Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 3.06
+        },
+        {
+          "fala": "me fala em qual corredor ele está, não precisa do mapa",
+          "resposta": "Certo, vou te mostrar no mapa onde ele fica.",
+          "acao": "ABRIR_MAPA",
+          "produtos": [
+            "Moletom Cinza Feminino"
+          ],
+          "falhas": [],
+          "tempo_s": 2.78
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,31 @@ def obter_config_llm():
     return None
 
 
+ESPERA_MAXIMA_429 = float(os.getenv("GROQ_ESPERA_MAXIMA_429", "6"))
+
+
+async def postar_groq(client, config, payload):
+    """
+    Chama a Groq e, se ela recusar por limite de uso (429) pedindo uma espera curta,
+    aguarda e tenta mais uma vez antes de deixar o pipeline cair no fallback por regras.
+    O plano gratuito limita tokens por minuto, entao perguntas seguidas batem nesse limite.
+    """
+    import asyncio
+
+    response = await client.post(config["url"], headers=config["headers"], json=payload, timeout=20.0)
+    if response.status_code == 429:
+        try:
+            espera = float(response.headers.get("retry-after", "0"))
+        except ValueError:
+            espera = 0
+        if 0 < espera <= ESPERA_MAXIMA_429:
+            print(f"[LLM] Limite da Groq atingido, tentando de novo em {espera:.1f} s")
+            await asyncio.sleep(espera)
+            response = await client.post(config["url"], headers=config["headers"], json=payload, timeout=20.0)
+    response.raise_for_status()
+    return response
+
+
 def aplicar_parametros_modelo(payload):
     # Modelos de raciocinio (gpt-oss) gastam tokens pensando antes de responder;
     # esforco baixo mantem a latencia de conversa e deixa espaco para a resposta
@@ -85,8 +110,7 @@ REGRAS DE INTENÇÃO:
 
     try:
         async with httpx.AsyncClient() as client:
-            response = await client.post(config["url"], headers=config["headers"], json=aplicar_parametros_modelo(payload), timeout=20.0)
-            response.raise_for_status()
+            response = await postar_groq(client, config, aplicar_parametros_modelo(payload))
             data = response.json()
             content = data["choices"][0]["message"]["content"]
             content = content.replace('```json', '').replace('```', '').strip()
@@ -184,8 +208,7 @@ REGRAS OBRIGATÓRIAS:
 
     try:
         async with httpx.AsyncClient() as client:
-            response = await client.post(config["url"], headers=config["headers"], json=aplicar_parametros_modelo(payload), timeout=20.0)
-            response.raise_for_status()
+            response = await postar_groq(client, config, aplicar_parametros_modelo(payload))
             data = response.json()
             return data["choices"][0]["message"]["content"]
     except Exception as e:
