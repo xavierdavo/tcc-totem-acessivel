@@ -1,0 +1,99 @@
+[  1/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.53s) quero uma camisa preta
+[  2/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.51s) tem calça jeans feminina?
+[  3/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 1.52s) vocês vendem boné?
+[  4/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 1.26s) procuro um vestido vermelho pra festa
+[  5/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.42s) me mostra tênis masculino
+[  6/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 1.03s) queria um short pra academia
+[  7/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 3.06s) tem alguma saia jeans?
+[  8/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.55s) preciso de um casaco pro frio
+[  9/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.66s) quero ver óculos de sol
+[ 10/75] ERRO NOVA_BUSCA     -> SOBRE_PRODUTO  (llm, 0.46s) tem sandália preta tamanho 37?
+[ 11/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.39s) gostei do vestido. você tem cinto?
+[ 12/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.47s) duas camisetas pra treinar
+[ 13/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.58s) tem moletom cinza?
+[ 14/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.50s) quero uma garrafa
+[ 15/75] ok   NOVA_BUSCA     -> NOVA_BUSCA     (llm, 0.68s) e polo branca vocês têm?
+[ 16/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.39s) quanto custa essa camisa?
+[ 17/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.56s) tem essa em tamanho M?
+[ 18/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.45s) qual o preço da calça?
+[ 19/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.49s) ela é de algodão?
+[ 20/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.47s) quais tamanhos tem desse tênis?
+[ 21/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.59s) tem em outra cor?
+[ 22/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.62s) gostei. tem o meu tamanho? eu uso G
+[ 23/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.58s) qual a marca desse boné?
+[ 24/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.47s) esse casaco é quente?
+[ 25/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 1.34s) tem ainda no estoque?
+[ 26/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.54s) me fala mais sobre esse vestido
+[ 27/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.79s) a sandália é confortável?
+[ 28/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.52s) essa bermuda tem bolso?
+[ 29/75] ERRO SOBRE_PRODUTO  -> OUTROS         (llm, 0.40s) qual é a diferença entre as duas?
+[ 30/75] ok   SOBRE_PRODUTO  -> SOBRE_PRODUTO  (llm, 0.86s) o óculos tem proteção UV?
+[ 31/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.45s) onde fica?
+[ 32/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.95s) me mostra o mapa
+[ 33/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.78s) como eu chego lá?
+[ 34/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.39s) qual o corredor da camisa?
+[ 35/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.36s) onde é que tá a calça?
+[ 36/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.40s) eu quero o mapa
+[ 37/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.69s) me leva até o tênis
+[ 38/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.49s) mostra todos no mapa
+[ 39/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 1.16s) onde eu encontro o boné?
+[ 40/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.36s) me mostre o caminho
+[ 41/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.49s) em que parte da loja fica o vestido?
+[ 42/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.44s) quero ver tudo que falamos no mapa
+[ 43/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.41s) onde ficam os casacos?
+[ 44/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.51s) cadê a sessão de bermudas?
+[ 45/75] ok   IR_PARA_MAPA   -> IR_PARA_MAPA   (llm, 0.44s) mostra a localização da sandália
+[ 46/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.86s) tchau
+[ 47/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.36s) obrigado era só isso
+[ 48/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.36s) valeu tchau
+[ 49/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.42s) não obrigado
+[ 50/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.47s) pode encerrar
+[ 51/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.40s) até logo
+[ 52/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.50s) já terminei obrigada
+[ 53/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.48s) não preciso de mais nada
+[ 54/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.43s) brigado pela ajuda tchau
+[ 55/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.54s) só isso mesmo valeu
+[ 56/75] ok   ENCERRAR       -> ENCERRAR       (llm, 1.89s) finalizar atendimento
+[ 57/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.41s) tudo certo obrigado até mais
+[ 58/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.44s) pode fechar
+[ 59/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.49s) não quero mais nada
+[ 60/75] ok   ENCERRAR       -> ENCERRAR       (llm, 0.36s) falou obrigado
+[ 61/75] ok   OUTROS         -> OUTROS         (llm, 0.93s) posso pagar no pix?
+[ 62/75] ok   OUTROS         -> OUTROS         (llm, 0.35s) parcela no cartão?
+[ 63/75] ok   OUTROS         -> OUTROS         (llm, 0.44s) qual o horário da loja?
+[ 64/75] ok   OUTROS         -> OUTROS         (llm, 0.93s) oi tudo bem?
+[ 65/75] ok   OUTROS         -> OUTROS         (llm, 1.21s) que horas são?
+[ 66/75] ok   OUTROS         -> OUTROS         (llm, 0.39s) vai chover hoje?
+[ 67/75] ok   OUTROS         -> OUTROS         (llm, 0.50s) quem ganhou o jogo ontem?
+[ 68/75] ok   OUTROS         -> OUTROS         (llm, 0.36s) aceita boleto?
+[ 69/75] ok   OUTROS         -> OUTROS         (llm, 0.57s) tem estacionamento?
+[ 70/75] ok   OUTROS         -> OUTROS         (llm, 1.31s) qual a senha do wifi?
+[ 71/75] ok   OUTROS         -> OUTROS         (llm, 0.41s) me conta uma piada
+[ 72/75] ok   OUTROS         -> OUTROS         (llm, 1.40s) bom dia
+[ 73/75] ok   OUTROS         -> OUTROS         (llm, 0.65s) vocês entregam em casa?
+[ 74/75] ok   OUTROS         -> OUTROS         (llm, 0.42s) qual a capital da frança?
+[ 75/75] ok   OUTROS         -> OUTROS         (llm, 0.51s) tem banheiro aqui?
+
+Origem das respostas: {'llm': 75}
+
+===== TODAS AS RESPOSTAS (75 frases) =====
+Acuracia geral: 73/75 = 97.3%
+
+Acuracia por intencao:
+  NOVA_BUSCA      14/15  = 93.3%
+  SOBRE_PRODUTO   14/15  = 93.3%
+  IR_PARA_MAPA    15/15  = 100.0%
+  ENCERRAR        15/15  = 100.0%
+  OUTROS          15/15  = 100.0%
+
+Matriz de confusao (linhas = esperada, colunas = obtida):
+                  NOVA_BUSCA SOBRE_PRODUT IR_PARA_MAPA     ENCERRAR       OUTROS
+NOVA_BUSCA                14            1            0            0            0
+SOBRE_PRODUTO              0           14            0            0            1
+IR_PARA_MAPA               0            0           15            0            0
+ENCERRAR                   0            0            0           15            0
+OUTROS                     0            0            0            0           15
+
+Latencia do classificador: p50 = 0.496s | p95 = 1.359s | media = 0.651s
+
+Detalhes salvos em C:\Users\Usuario\Documents\TCC\tcc-totem-acessivel\backend\avaliacao\resultados\intencoes_20261006_102850.csv

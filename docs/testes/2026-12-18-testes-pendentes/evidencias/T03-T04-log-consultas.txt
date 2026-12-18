@@ -1,0 +1,75 @@
+Log das consultas T03/T04 – 18/12/2026, ~17:58–18:05 (horário de Brasília)
+Front: https://totemacessivel.netlify.app/ (Chrome 159, Windows 11)
+Backend: https://totem-acessivel.onrender.com – GET /health = 200 {"status":"ok","db":"ok","produtos":43}
+
+Como a pergunta entrou (sem microfone):
+- getUserMedia foi substituído por um sinal quase silencioso. Com isso, o totem abre a sessão,
+  grava, detecta silêncio e chama /query-audio normalmente.
+- A chamada /query-audio foi redirecionada para GET /query-text?q=<pergunta>&idioma=pt, com o
+  mesmo X-Session-Id. As duas rotas usam o mesmo pipeline_processar(); só ficam de fora o STT
+  (Whisper) e o TTS. A resposta foi devolvida ao front, que desenhou o chat, os cards e o mapa
+  pelo código real.
+
+Sessão 1
+  P: "Vocês têm calça preta no tamanho M?"                         (887 ms)
+  R: "Nao encontrei calca preta tamanho m. Separei estas opcoes parecidas ...: Calça Preta Feminina,
+      Calça Preta Masculina, Calça Bege Masculina."
+     resultados: 11 Calça Preta Feminina (Preta | P,M,G,GG | 159,90 | est. 1)
+                 12 Calça Preta Masculina (Preta | P,M,G,GG | 159,90 | est. 1)
+                  7 Calça Bege Masculina (Bege | P,M,G,GG | 159,90 | est. 1)
+     >> FALSO NEGATIVO: as duas calças pretas têm M e estoque.
+
+  P: "Quanto custa o tênis branco masculino e ele está disponível?"    (1581 ms)
+  R: "O Tênis Branco Masculino custa R$ 249,90 e está disponível em estoque. ..."
+     resultados: 36 Tênis Branco Masculino (Branco | 36–42 | 249,90 | est. 1)
+     >> OK: o card mostra R$ 249,90 e "1 em estoque", igual ao banco.
+
+  P: "Vocês vendem biquíni rosa?"                                  (803 ms)
+  R: "Nao encontrei calca vendem biquini rosa. Separei estas opcoes parecidas ...: Calça Bege
+      Masculina, Calça Jeans Masculina, Calça Preta Masculina."
+     >> ERRO: herdou o tipo "calça" da pergunta anterior e ofereceu calças.
+
+  P: "Tem tênis preto masculino tamanho 40?"                        (1674 ms)
+  R: "Não temos tênis preto masculino tamanho 40. Temos o Tênis Branco Masculino ..."
+     >> FALSO NEGATIVO: o Tênis Preto Masculino (id 38) tem tamanho 40 e estoque 1.
+
+Sessão 2 (sessão nova)
+  P: "Vocês vendem biquíni rosa?"                                  (1086 ms)
+  R: "Não temos biquíni rosa no nosso catálogo no momento. Gostaria de ver opções de biquínis
+      em outras cores?"   acao=NENHUM, resultados=[]
+     >> OK (inexistente reconhecido). Ressalva: oferece "biquínis em outras cores", que também
+        não existem.
+
+  P: "Tem tênis preto masculino tamanho 40?"                        (708 ms)
+  R: "Nao encontrei tenis preto tamanho 40. Separei estas opcoes parecidas ...: Tênis Preto
+      Masculino, Tênis Branco Masculino, Tênis Verde Masculino."
+     >> FALSO NEGATIVO de novo: diz que não tem, mas o primeiro card é o próprio produto.
+
+  P: "E calça preta feminina no tamanho M, tem?"                    (886 ms)
+  R: "Nao encontrei calca preta tamanho m. ...: Calça Preta Feminina, Calça Flare Feminina,
+      Calça Jeans Feminina."
+     >> FALSO NEGATIVO de novo.
+
+Sessão 3 (sessão nova) – T04, tudo numa frase
+  P: "Quero pegar o tênis branco masculino e o boné azul, depois ir ao provador e por último
+      ao caixa. Me mostra o caminho?"                               (729 ms)
+  R: "Montei o seu trajeto no mapa: primeiro o provador e, se gostar, o caixa."
+     acao=ABRIR_ROTAS, resultados: provador (8), caixa (9)
+     >> FALHA: os dois produtos sumiram do trajeto.
+  P: "Mas eu também quero o tênis branco masculino e o boné azul. Pode incluir os dois no
+      trajeto antes do provador?"                                  (721 ms)
+  R: mesma resposta, mesmos resultados (só provador e caixa).
+
+Sessão 4 (sessão nova) – T04, produtos antes
+  P: "Quero o tênis branco masculino."  -> OK, 36 Tênis Branco Masculino
+  P: "E também o boné azul."            -> "Nao encontrei bone azul." (acao=NENHUM)
+  P: "Quero o boné azul."               -> "Nao encontrei bone azul." (acao=NENHUM)
+     >> FALSO NEGATIVO: o Boné Azul (id 5, Acessórios, estoque 1) existe.
+  P: "Quero a camisa polo preta masculina." -> OK, 31 Camisa Polo Preta Masculina
+  P: "Vou levar o tênis branco e a camisa polo preta. Agora me mostra o caminho até eles,
+      depois o provador e o caixa."
+  R: "Montei o seu trajeto no mapa: primeiro Tênis Branco Masculino e Camisa Polo Preta
+      Masculina, depois o provador e, se gostar, o caixa."
+     acao=ABRIR_ROTAS, resultados: 36 (corredor 3), 31 (corredor 5), provador (8), caixa (9)
+     Mapa: Entrada -> 1 Calçados -> 2 Camisas -> 3 Provadores -> 4 Caixas, linha contínua.
+     >> OK.

@@ -1,0 +1,55 @@
+T01 - Voz: registro dos eventos (3ª rodada, 18/12/2026, ~18h10-18h25)
+
+Ambiente: Chrome 159, Windows 11. Front servido em http://127.0.0.1:5500 (cópia idêntica ao Netlify),
+backend https://totem-acessivel.onrender.com (transcrição Whisper e TTS reais).
+Microfone: substituído por um sinal de áudio no navegador. As falas foram geradas com a voz
+"Microsoft Maria Desktop" (pt-BR) do Windows, WAV 16 kHz mono:
+  f1_normal  "Quanto custa o tênis branco masculino?"            4,0 s
+  f2_pausada "Eu queria... uma calça... jeans... feminina."      10,2 s (pausas de 1,0-1,2 s)
+  f3_pausa   "Vocês têm boné branco?"                            2,7 s
+  f4_retoma  "Quero ver o vestido vermelho."                     3,1 s
+
+Tempos em segundos desde o carregamento da página.
+
+1. Boas-vindas
+   INICIAR -> status FALANDO -> MP3 de boas-vindas (~4 s) -> status OUVINDO.        OK
+
+2. Silêncio (ninguém fala)
+   A cada ~3 s: gravação de ~48 KB enviada a /query-audio.
+   Transcrições devolvidas: "." e "E aí".
+   Respostas do totem: "Olá! Como posso ajudar você hoje?", "Oi! Precisa de alguma roupa ou acessório?"
+   O ciclo se repete enquanto a sessão estiver aberta.                                FALHOU
+
+3. Fala normal (f1_normal)
+   Gravação enviada -> transcrição "quanto custa o tênis branco masculino"
+   -> MOSTRAR_PRODUTOS, card Tênis Masculino R$ 249,90 -> áudio da resposta 5,3 s.    OK
+
+4. Fala pausada (f2_pausada)
+   Uma gravação só (193.496 bytes) -> transcrição "eu queria uma calça jeans feminina"
+   -> 2 cards (Calça Jeans Feminina, Calça Flare Feminina) -> áudio tocado.          OK
+
+5. Própria voz
+   Áudio do totem tocando de 131,1 a 136,7 s.
+   Ruído alto de 300 Hz injetado no microfone de 130,8 a 134,8 s.
+   Nenhuma gravação enviada durante a fala do totem; o próximo envio só ocorreu
+   depois do status voltar para OUVINDO.                                              OK
+
+6. Pausar
+   Clique em Pausar -> status PAUSADO, botão "Retomar" (verde).
+   f3_pausa injetada durante a pausa -> nenhum envio a /query-audio.                 OK
+
+7. Retomar
+   Clique em Retomar -> status "Voltando" -> "Pronto" -> OUVINDO às 191,3 s.
+   f3_pausa injetada de 211,1 a 213,9 s.
+   Conferência às ~245 s: status OUVINDO, recorderAtual = null (nenhuma gravação),
+   sessaoAtiva = true, sessaoPausada = false, retomandoSessao = false, stream ativo.
+   Nenhum envio a /query-audio após retomar.                                          FALHOU
+   Causa provável no código: togglePausarSessao() chama conversar() antes de
+   retomandoSessao = false, e conversar() sai logo no início quando retomandoSessao é true.
+
+8. Permissão negada
+   getUserMedia substituído para lançar NotAllowedError; clique em INICIAR.
+   Status "ERRO MIC"; sessaoAtiva = false; chat mostra só "Bem-vindo ao Kiosk.
+   O que deseja para hoje?". Nenhuma mensagem ou voz explica o problema.             PARCIAL
+
+Prints: T01-01 a T01-08 nesta pasta.

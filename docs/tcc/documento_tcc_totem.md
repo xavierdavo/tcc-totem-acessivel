@@ -282,7 +282,7 @@ Para manter o totem operante quando a API não responde (falha de rede, indispon
 A captura de voz no front-end (`index.html`) inicia a gravação do microfone usando `MediaRecorder` com o stream de áudio capturado pela API de mídia do navegador. Para permitir uma experiência hands-free (essencial para acessibilidade), implementou-se detecção automática de silêncio em JavaScript:
 - O áudio é monitorado através de um `AudioContext` com um nó `AnalyserNode`.
 - A cada frame visual, a função `detectarSilencio()` calcula o volume Root Mean Square (RMS) do sinal.
-- Se o volume cair abaixo do limiar de silêncio (`0.02`) por um período contínuo superior a 1500 milissegundos, o gravador finaliza a captura (`recorder.stop()`) e envia o áudio ao back-end automaticamente, sem exigir cliques do usuário.
+- Se o volume cair abaixo do limiar de silêncio (`0.02`) por um período contínuo superior a 3.000 milissegundos (3,0 s), o gravador finaliza a captura (`recorder.stop()`) e envia o áudio ao back-end automaticamente, sem exigir cliques do usuário.
 
 #### 4.4.2 Lógica de Pausa Ativa de Sessão e Privacidade
 Introduziu-se um botão **Pausar/Retomar** na barra de ferramentas superior do chat.
@@ -339,7 +339,7 @@ Por lidar com a voz de clientes e com um painel de gestão de estoque, o back-en
 |---|---|
 | Front-end | Hospedado no Netlify (https://totem-acessiveltcc.netlify.app) |
 | Back-end | Python 3.10, FastAPI 0.136.1, hospedado no Render (nuvem) |
-| Banco de dados | PostgreSQL hospedado no Render |
+| Banco de dados | PostgreSQL hospedado no Render, com contingência automática para SQLite (seção 4.2) |
 | Navegador | Google Chrome 154.0.8037.98 |
 | Sistema operacional | Windows 11 Home Single Language, 64 bits |
 | Hardware | Processador AMD Ryzen 5 5600, 16 GB de RAM |
@@ -395,7 +395,7 @@ Todas as 75 respostas foram produzidas pelo gpt-oss-120b; nenhuma caiu no fallba
 | Fora do escopo | 15/15 | 100,0 % |
 | **Geral** | **73/75** | **97,3 %** |
 
-Na interação por voz, o cliente recebe apenas a resposta final. Para discriminar a origem de cada resposta, cada transcrição foi reprocessada no pipeline com o modelo simulado, contando quantas chamadas ao LLM ela exige, e o resultado foi cruzado com o tempo da etapa de IA medido no servidor (script `origem_respostas_voz.py`). Dos 60 áudios, **41 foram respondidos com o gpt-oss-120b**, 19 foram resolvidos por regras determinísticas do próprio pipeline e **nenhum caiu no fallback por erro da API**. As regras do pipeline são intencionais: despedidas, perguntas sobre pagamento e pedidos de localização de um produto citado na própria frase são atendidos sem consultar o modelo, o que reduz a latência e o consumo da API. A separação entre os grupos é nítida: a etapa de IA levou no máximo 0,007 s nas frases resolvidas por regra e no mínimo 0,297 s nas que consultaram o modelo.
+Na interação por voz, o cliente recebe apenas a resposta final. Para discriminar a origem de cada resposta, cada transcrição foi reprocessada no pipeline com o modelo simulado, contando quantas chamadas ao LLM ela exige, e o resultado foi cruzado com o tempo da etapa de IA medido no servidor (script `origem_respostas_voz.py`). A classificação foi então confirmada pelos logs do back-end no Render (06/10/2026, das 13h52 às 14h19 UTC): as 41 requisições atribuídas ao modelo registram a consulta ao LLM (40 com a linha de classificação de intenção e uma apenas com a geração da resposta), as 19 atribuídas às regras não registram nenhuma consulta, e não há nenhum registro de erro na chamada à API. Dos 60 áudios, portanto, **41 foram respondidos com o gpt-oss-120b**, 19 foram resolvidos por regras determinísticas do próprio pipeline e **nenhum caiu no fallback por erro da API**. As regras do pipeline são intencionais: despedidas, perguntas sobre pagamento e pedidos de localização de um produto citado na própria frase são atendidos sem consultar o modelo, o que reduz a latência e o consumo da API. A separação entre os grupos é nítida: a etapa de IA levou no máximo 0,007 s nas frases resolvidas por regra e no mínimo 0,297 s nas que consultaram o modelo.
 
 **Tabela 5 – Latência da interação por voz (back-end no Render)**
 

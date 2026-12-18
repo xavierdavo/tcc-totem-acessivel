@@ -1195,3 +1195,64 @@ def test_pipeline_produto_novo_sem_catalogo_nao_sugere_contexto_antigo(monkeypat
     assert resposta["resultados"] == []
     assert "nao encontrei bota" in resposta["resposta"].lower()
     assert "vestido" not in resposta["resposta"].lower()
+
+
+def _produtos_cor_tamanho():
+    def produto(id_, nome, cor, tamanho, tipo, setor, corredor):
+        return {
+            "id": id_, "nome": nome, "categoria": setor, "tipo": tipo, "cor": cor,
+            "tamanho": tamanho, "marca": "Marca", "preco": 159.90, "estoque": 1,
+            "setor": setor, "corredor": corredor, "prateleira": "Arara 1",
+            "descricao": f"{nome} casual", "sku": "",
+        }
+
+    return [
+        produto(1, "Calça Bege Masculina", "Bege", "P, M, G, GG", "Calça", "Calças", "4"),
+        produto(2, "Calça Preta Feminina", "Preta", "P, M, G, GG", "Calça", "Calças", "4"),
+        produto(3, "Calça Preta Masculina", "Preta", "P, M, G, GG", "Calça", "Calças", "4"),
+        produto(4, "Tênis Branco Masculino", "Branco", "36, 37, 38, 39, 40, 41, 42", "Tênis", "Calçados", "3"),
+        produto(5, "Tênis Preto Masculino", "Preto", "36, 37, 38, 39, 40, 41, 42", "Tênis", "Calçados", "3"),
+    ]
+
+
+def test_busca_cor_e_tamanho_encontra_produto_existente(monkeypatch):
+    # Bug do T03: "calca preta no tamanho M" respondia "Nao encontrei" com o produto no estoque
+    pipeline_service.limpar_memoria()
+    monkeypatch.setattr(pipeline_service.db_service, "fetchall", lambda *a, **k: _produtos_cor_tamanho())
+
+    resultado = pipeline_service.buscar_produtos_por_segmentos("Vocês têm calça preta no tamanho M?")
+
+    assert [p["nome"] for p in resultado["produtos"]] == ["Calça Preta Feminina", "Calça Preta Masculina"]
+    assert resultado["faltas"] == []
+
+
+def test_busca_cor_e_numero_de_calcado(monkeypatch):
+    pipeline_service.limpar_memoria()
+    monkeypatch.setattr(pipeline_service.db_service, "fetchall", lambda *a, **k: _produtos_cor_tamanho())
+
+    resultado = pipeline_service.buscar_produtos_por_segmentos("Tem tênis preto masculino tamanho 40?")
+
+    assert [p["nome"] for p in resultado["produtos"]] == ["Tênis Preto Masculino"]
+    assert resultado["faltas"] == []
+
+
+def test_busca_tamanho_inexistente_aponta_so_o_tamanho(monkeypatch):
+    pipeline_service.limpar_memoria()
+    monkeypatch.setattr(pipeline_service.db_service, "fetchall", lambda *a, **k: _produtos_cor_tamanho())
+
+    resultado = pipeline_service.buscar_produtos_por_segmentos("tem calça preta tamanho 50")
+
+    # A cor existe; so o tamanho falta, e as calcas pretas vem antes da bege
+    assert resultado["faltas"] == [{"tipo": "calca", "atributos": ["50"]}]
+    assert [p["nome"] for p in resultado["produtos"]][:2] == ["Calça Preta Feminina", "Calça Preta Masculina"]
+    resposta = pipeline_service.montar_resposta_busca_natural(resultado["produtos"], resultado["faltas"])
+    assert resposta.startswith("Nao encontrei calca no tamanho 50.")
+
+
+def test_tamanho_nao_casa_por_pedaco_de_outro_tamanho():
+    produto = {"tamanho": "P, GG", "nome": "Calça M", "cor": "Preta"}
+    # "M" no nome nao conta como tamanho; "G" nao casa com "GG"
+    assert not pipeline_service.produto_tem_atributo(produto, "m")
+    assert not pipeline_service.produto_tem_atributo(produto, "g")
+    assert pipeline_service.produto_tem_atributo(produto, "gg")
+    assert pipeline_service.produto_tem_atributo(produto, "preta")

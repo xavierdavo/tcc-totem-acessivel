@@ -22,7 +22,7 @@ sequenceDiagram
     FE->>FE: Solicita permissão de microfone (getUserMedia)
     FE->>FE: Inicia gravação (MediaRecorder)
     FE->>FE: Monitora silêncio via Web Audio API
-    Note over FE: Após 1,5s de silêncio → para gravação
+    Note over FE: Após 3,0 s de silêncio → para gravação
 
     FE->>BE: POST /query-audio (blob WebM)
     

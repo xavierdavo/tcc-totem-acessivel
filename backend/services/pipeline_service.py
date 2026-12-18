@@ -331,9 +331,15 @@ CORES_CONHECIDAS = {
 }
 
 TAMANHOS_CONHECIDOS = {
-    "p", "m", "g", "gg", "pp", "xg", "xxg", "unico",
+    "p", "m", "g", "gg", "pp", "xg", "xxg", "eg", "egg", "unico",
     "34", "36", "38", "40", "42", "44", "46", "48", "50",
     "35", "37", "39", "41", "43", "45"
+}
+
+# "calca preta tamanho M", "tenis numero 40": a palavra so anuncia o tamanho e nao e atributo
+# do produto. Sai so da busca por segmentos; fora dela, "quais tamanhos tem?" precisa dela.
+PALAVRAS_QUE_ANUNCIAM_TAMANHO = {
+    "tamanho", "tamanhos", "tam", "numero", "numeros", "numeracao", "size",
 }
 
 TOKENS_GENERO = {
@@ -363,7 +369,10 @@ def extrair_segmentos_busca(texto_baixo, palavras_validas=None):
     partes = re.split(r"\s*(?:,|;|\b(?:e|ou|com)\b)\s*", texto)
     segmentos = []
     for parte in partes:
-        tokens = limpar_tokens_busca(parte.split(), palavras_validas)
+        tokens = [
+            token for token in limpar_tokens_busca(parte.split(), palavras_validas)
+            if token not in PALAVRAS_QUE_ANUNCIAM_TAMANHO
+        ]
         if tokens:
             segmentos.append(tokens)
     return segmentos
@@ -400,6 +409,31 @@ def extrair_trecho_busca_ativa(texto_baixo):
     return melhor_trecho or texto_baixo
 
 
+def tamanhos_produto(produto):
+    # "P, M, G, GG" -> {"p", "m", "g", "gg"}; a virgula nao pode ficar grudada no tamanho
+    bruto = normalizar_texto(str(obter_campo(produto, "tamanho") or ""))
+    return {tamanho for tamanho in re.split(r"[\s,;/|]+", bruto) if tamanho}
+
+
+def produto_tem_atributo(produto, token):
+    """Tamanho e comparado so com a lista de tamanhos do produto; o resto, com o texto todo."""
+    token_norm = normalizar_texto(token).strip()
+    if token_norm in TAMANHOS_CONHECIDOS:
+        return token_norm in tamanhos_produto(produto)
+    return token_match(texto_produto(produto), token)
+
+
+def descrever_atributos_faltantes(atributos, idioma="pt"):
+    # ["preta", "50"] -> "preta no tamanho 50"
+    tamanhos = [a.upper() for a in atributos if normalizar_texto(a) in TAMANHOS_CONHECIDOS]
+    outros = [a for a in atributos if normalizar_texto(a) not in TAMANHOS_CONHECIDOS]
+    partes = list(outros)
+    if tamanhos:
+        prefixo = "no tamanho" if idioma == "pt" else "in size"
+        partes.append(f"{prefixo} {' / '.join(tamanhos)}")
+    return " ".join(partes)
+
+
 def obter_tipo_segmento(tokens):
     for token in tokens:
         if token in TIPOS_CONHECIDOS:
@@ -421,7 +455,7 @@ def ordenar_por_aderencia(produtos, tipo_base=None, atributos=None):
         produtos,
         key=lambda p: (
             -sum(1 for atributo in atributos if token_match(texto_principal(p), atributo)),
-            -sum(1 for atributo in atributos if token_match(texto_produto(p), atributo)),
+            -sum(1 for atributo in atributos if produto_tem_atributo(p, atributo)),
             0 if tipo_base and token_match(texto_produto(p), tipo_base) else 1,
             normalizar_texto(obter_campo(p, "nome")),
         )
@@ -454,8 +488,7 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
         for produto in com_estoque:
             if genero and genero_produto(produto) != genero:
                 continue
-            texto = texto_produto(produto)
-            if all(token_match(texto, token) for token in tokens_sem_genero):
+            if all(produto_tem_atributo(produto, token) for token in tokens_sem_genero):
                 candidatos_exatos.append(produto)
 
         if candidatos_exatos:
@@ -485,21 +518,21 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
             continue
 
         escolhidos = ordenar_por_aderencia(candidatos_tipo, tipo, atributos)
-        produto_referencia_falta = escolhidos[0] if escolhidos else None
         for produto in escolhidos:
             produto_id = obter_campo(produto, "id", 0)
             if produto_id not in ids_escolhidos:
                 resultados.append(formatar_produto(produto))
                 ids_escolhidos.add(produto_id)
-                produto_referencia_falta = produto
                 if len(segmentos) > 1 or len(resultados) >= 3:
                     break
 
-        texto_referencia = texto_produto(produto_referencia_falta) if produto_referencia_falta else ""
+        # O que falta e medido no produto mais parecido (o 1o da ordenacao), e nao no ultimo
+        # sugerido: senao "calca preta" vira "nao encontrei calca preta" por causa da calca bege.
+        produto_referencia_falta = escolhidos[0] if escolhidos else None
         faltando = [
             token for token in atributos
             if (token in CORES_CONHECIDAS or token not in {"fem", "mas"})
-            and not token_match(texto_referencia, token)
+            and not (produto_referencia_falta and produto_tem_atributo(produto_referencia_falta, token))
         ]
         if faltando:
             faltas.append({"tipo": tipo, "atributos": faltando})
@@ -523,8 +556,8 @@ def montar_resposta_busca_natural(produtos, faltas=None, idioma="pt"):
         if faltas:
             avisos = []
             for falta in faltas:
-                atributos = " ".join(falta["atributos"])
-                avisos.append(f"I couldn't find {falta['tipo']} in {atributos}")
+                atributos = descrever_atributos_faltantes(falta["atributos"], idioma)
+                avisos.append(f"I couldn't find {falta['tipo']} {atributos}".strip())
             if not nomes:
                 return f"{'. '.join(avisos)}. If you want, I can look for something similar."
             return f"{'. '.join(avisos)}. I found these similar options: {', '.join(nomes)}. Do any of them work for you?"
@@ -535,7 +568,7 @@ def montar_resposta_busca_natural(produtos, faltas=None, idioma="pt"):
     if faltas:
         avisos = []
         for falta in faltas:
-            atributos = " ".join(falta["atributos"])
+            atributos = descrever_atributos_faltantes(falta["atributos"], idioma)
             avisos.append(f"Nao encontrei {falta['tipo']} {atributos}".strip())
         if not nomes:
             return f"{'. '.join(avisos)}. Se quiser, eu posso procurar algo parecido para voce."

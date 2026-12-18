@@ -1,0 +1,193 @@
+[  1/60] WER   0.0% |  1.80s | antonio_frase01.mp3
+        ref: quero uma camisa preta
+        stt: Quero uma camisa preta.
+[  2/60] WER   0.0% |  3.22s | antonio_frase02.mp3
+        ref: tem calça jeans feminina?
+        stt: Tem calça jeans feminina?
+[  3/60] WER   0.0% |  2.82s | antonio_frase03.mp3
+        ref: vocês vendem boné?
+        stt: Vocês vendem boné?
+[  4/60] WER  50.0% |  1.67s | antonio_frase04.mp3
+        ref: procuro um vestido vermelho pra festa
+        stt: Procure um vestido vermelho para a festa.
+[  5/60] WER   0.0% |  1.24s | antonio_frase05.mp3
+        ref: me mostra tênis masculino
+        stt: Me mostra tênis masculino.
+[  6/60] WER   0.0% |  1.54s | antonio_frase06.mp3
+        ref: queria um short pra academia
+        stt: Queria um short pra academia.
+[  7/60] WER   0.0% |  1.70s | antonio_frase07.mp3
+        ref: quanto custa essa camisa?
+        stt: Quanto custa essa camisa?
+[  8/60] WER  20.0% |  2.25s | antonio_frase08.mp3
+        ref: tem essa em tamanho M?
+        stt: Tem essa em tamanho n?
+[  9/60] WER   0.0% |  3.28s | antonio_frase09.mp3
+        ref: qual o preço da calça?
+        stt: Qual o preço da calça?
+[ 10/60] WER   0.0% |  1.99s | antonio_frase10.mp3
+        ref: ela é de algodão?
+        stt: Ela é de algodão?
+[ 11/60] WER   0.0% |  2.01s | antonio_frase11.mp3
+        ref: quais tamanhos tem desse tênis?
+        stt: Quais tamanhos tem desse tênis?
+[ 12/60] WER  25.0% |  2.27s | antonio_frase12.mp3
+        ref: tem em outra cor?
+        stt: Tem outra cor?
+[ 13/60] WER   0.0% |  1.26s | antonio_frase13.mp3
+        ref: onde fica?
+        stt: Onde fica?
+[ 14/60] WER   0.0% |  1.55s | antonio_frase14.mp3
+        ref: me mostra o mapa
+        stt: Me mostra o mapa.
+[ 15/60] WER   0.0% |  1.49s | antonio_frase15.mp3
+        ref: como eu chego lá?
+        stt: Como eu chego lá?
+[ 16/60] WER   0.0% |  0.82s | antonio_frase16.mp3
+        ref: qual o corredor da camisa?
+        stt: Qual o corredor da camisa?
+[ 17/60] WER  16.7% |  0.88s | antonio_frase17.mp3
+        ref: onde é que tá a calça?
+        stt: Onde é que está a calça?
+[ 18/60] WER  25.0% |  1.55s | antonio_frase18.mp3
+        ref: eu quero o mapa
+        stt: Eu quero um mapa.
+[ 19/60] WER   0.0% |  3.38s | antonio_frase19.mp3
+        ref: tchau
+        stt: Tchau!
+[ 20/60] WER   0.0% |  1.40s | antonio_frase20.mp3
+        ref: obrigado era só isso
+        stt: Obrigado, era só isso.
+[ 21/60] WER   0.0% |  1.10s | antonio_frase21.mp3
+        ref: valeu tchau
+        stt: Valeu, tchau!
+[ 22/60] WER   0.0% |  0.96s | antonio_frase22.mp3
+        ref: não obrigado
+        stt: Não obrigado.
+[ 23/60] WER   0.0% |  1.19s | antonio_frase23.mp3
+        ref: pode encerrar
+        stt: Pode encerrar.
+[ 24/60] WER   0.0% |  1.03s | antonio_frase24.mp3
+        ref: até logo
+        stt: Até logo!
+[ 25/60] WER  25.0% |  0.90s | antonio_frase25.mp3
+        ref: posso pagar no pix?
+        stt: Posso pagar no PITS?
+[ 26/60] WER   0.0% |  1.41s | antonio_frase26.mp3
+        ref: parcela no cartão?
+        stt: Parcela no cartão?
+[ 27/60] WER   0.0% |  5.53s | antonio_frase27.mp3
+        ref: qual o horário da loja?
+        stt: Qual o horário da loja?
+[ 28/60] WER   0.0% |  1.52s | antonio_frase28.mp3
+        ref: oi tudo bem?
+        stt: Oi, tudo bem?
+[ 29/60] WER   0.0% |  2.13s | antonio_frase29.mp3
+        ref: que horas são?
+        stt: Que horas são?
+[ 30/60] WER   0.0% |  6.15s | antonio_frase30.mp3
+        ref: vai chover hoje?
+        stt: Vai chover hoje?
+[ 31/60] WER  25.0% |  1.59s | thalita_frase01.mp3
+        ref: quero uma camisa preta
+        stt: Quer uma camisa preta.
+[ 32/60] WER   0.0% |  2.82s | thalita_frase02.mp3
+        ref: tem calça jeans feminina?
+        stt: Tem calça jeans feminina?
+[ 33/60] WER   0.0% |  1.73s | thalita_frase03.mp3
+        ref: vocês vendem boné?
+        stt: Vocês vendem boné?
+[ 34/60] WER  50.0% |  1.32s | thalita_frase04.mp3
+        ref: procuro um vestido vermelho pra festa
+        stt: Procura um vestido vermelho para a festa.
+[ 35/60] WER   0.0% |  1.94s | thalita_frase05.mp3
+        ref: me mostra tênis masculino
+        stt: Me mostra tênis masculino.
+[ 36/60] WER  40.0% |  1.27s | thalita_frase06.mp3
+        ref: queria um short pra academia
+        stt: Queria um short para a academia.
+[ 37/60] WER   0.0% |  1.87s | thalita_frase07.mp3
+        ref: quanto custa essa camisa?
+        stt: Quanto custa essa camisa?
+[ 38/60] WER   0.0% |  2.72s | thalita_frase08.mp3
+        ref: tem essa em tamanho M?
+        stt: Tem essa em tamanho M?
+[ 39/60] WER   0.0% |  2.28s | thalita_frase09.mp3
+        ref: qual o preço da calça?
+        stt: Qual o preço da calça?
+[ 40/60] WER   0.0% |  3.09s | thalita_frase10.mp3
+        ref: ela é de algodão?
+        stt: Ela é de algodão?
+[ 41/60] WER   0.0% |  2.02s | thalita_frase11.mp3
+        ref: quais tamanhos tem desse tênis?
+        stt: Quais tamanhos tem desse tênis?
+[ 42/60] WER  25.0% |  1.39s | thalita_frase12.mp3
+        ref: tem em outra cor?
+        stt: Tem outra cor?
+[ 43/60] WER   0.0% |  1.65s | thalita_frase13.mp3
+        ref: onde fica?
+        stt: Onde fica?
+[ 44/60] WER   0.0% |  3.44s | thalita_frase14.mp3
+        ref: me mostra o mapa
+        stt: Me mostra o mapa.
+[ 45/60] WER   0.0% |  1.76s | thalita_frase15.mp3
+        ref: como eu chego lá?
+        stt: Como eu chego lá?
+[ 46/60] WER   0.0% |  2.10s | thalita_frase16.mp3
+        ref: qual o corredor da camisa?
+        stt: Qual o corredor da camisa?
+[ 47/60] WER   0.0% |  0.86s | thalita_frase17.mp3
+        ref: onde é que tá a calça?
+        stt: Onde é que tá a calça?
+[ 48/60] WER  25.0% |  1.44s | thalita_frase18.mp3
+        ref: eu quero o mapa
+        stt: Eu quero um mapa.
+[ 49/60] WER   0.0% |  1.21s | thalita_frase19.mp3
+        ref: tchau
+        stt: Tchau.
+[ 50/60] WER   0.0% |  1.37s | thalita_frase20.mp3
+        ref: obrigado era só isso
+        stt: Obrigado, era só isso.
+[ 51/60] WER  50.0% |  0.86s | thalita_frase21.mp3
+        ref: valeu tchau
+        stt: Valeu, ciao!
+[ 52/60] WER   0.0% |  0.88s | thalita_frase22.mp3
+        ref: não obrigado
+        stt: Não obrigado.
+[ 53/60] WER   0.0% |  0.73s | thalita_frase23.mp3
+        ref: pode encerrar
+        stt: Pode encerrar.
+[ 54/60] WER   0.0% |  1.14s | thalita_frase24.mp3
+        ref: até logo
+        stt: Até logo!
+[ 55/60] WER   0.0% |  1.06s | thalita_frase25.mp3
+        ref: posso pagar no pix?
+        stt: Posso pagar no Pix?
+[ 56/60] WER   0.0% |  2.03s | thalita_frase26.mp3
+        ref: parcela no cartão?
+        stt: Parcela no cartão?
+[ 57/60] WER   0.0% |  2.95s | thalita_frase27.mp3
+        ref: qual o horário da loja?
+        stt: Qual o horário da loja?
+[ 58/60] WER   0.0% |  3.84s | thalita_frase28.mp3
+        ref: oi tudo bem?
+        stt: Oi, tudo bem?
+[ 59/60] WER   0.0% | 10.22s | thalita_frase29.mp3
+        ref: que horas são?
+        stt: Que horas são?
+[ 60/60] WER   0.0% |  2.52s | thalita_frase30.mp3
+        ref: vai chover hoje?
+        stt: Vai chover hoje?
+
+===== RESULTADO (60 audios) =====
+WER geral: 17/224 palavras = 7.59%
+WER medio por frase: 6.28%
+
+Latencia:
+  ponta a ponta (cliente) p50 =  1.663s | p95 =  3.920s | media =  2.069s
+  total no servidor      p50 =  1.324s | p95 =  3.726s | media =  1.736s
+  STT                    p50 =  0.285s | p95 =  0.912s | media =  0.363s
+  IA (pipeline + LLM)    p50 =  0.518s | p95 =  3.023s | media =  0.888s
+  TTS                    p50 =  0.447s | p95 =  0.785s | media =  0.484s
+
+Detalhes salvos em C:\Users\Usuario\Documents\TCC\tcc-totem-acessivel\backend\avaliacao\resultados\voz_20261006_105156.csv

@@ -1,0 +1,20 @@
+Log de simulação do controle (L3/R3) – 18/12/2026, ~17:50 (horário de Brasília)
+Site: https://totemacessivel.netlify.app/ – Chrome 159.0.8154.112, Windows 11
+
+ATENÇÃO: nenhum DualSense estava conectado. O controle foi SIMULADO no navegador,
+substituindo navigator.getGamepads() por um gamepad falso no mapeamento "standard"
+(botão 10 = L3, botão 11 = R3) e disparando o evento "gamepadconnected".
+Contadores: chamadas a iniciarSessaoEIrParaChat() e requisições POST /reset.
+A página foi recarregada antes de cada cenário.
+
+Cenário                                   Sessões iniciadas  POST /reset  Tela final
+L3 segurado por 2 s                        1                  1            screen2 (chat)
+R3 segurado por 2 s                        1                  1            screen2 (chat)
+L3 + R3 pressionados juntos por 1 s        1                  1            screen2 (chat)
+L3 com 5 toques rápidos (80 ms)            1                  1            screen2 (chat)
+L3 pressionado com a sessão já aberta      0                  0            screen2 (chat)
+
+Conclusão da simulação: o botão segurado não dispara várias sessões. O código só
+reage na transição solto -> pressionado e só age na tela inicial (screen1).
+O que NÃO foi verificado: o mapeamento real do DualSense no Chrome/Windows
+(se L3/R3 chegam mesmo como botões 10/11), a conexão USB/Bluetooth e a latência.
