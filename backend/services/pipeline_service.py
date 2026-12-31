@@ -8,6 +8,7 @@ from contextvars import ContextVar
 
 from services.llm_service import classificar_intencao, perguntar_llm
 from services import db_service
+from services.i18n_service import com_traducao, pedido_en, texto_en, traduzir_nome, traduzir_palavra
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +21,16 @@ MAX_SESSOES = 200
 
 _sessoes = {}
 _sessao_atual = ContextVar("sessao_atual", default=SESSAO_PADRAO)
+_idioma_atual = ContextVar("idioma_atual", default="pt")
+
+
+def em_ingles():
+    """O turno atual esta em ingles? (vale so para a requisicao corrente, como a sessao)"""
+    return _idioma_atual.get() != "pt"
+
+
+def pediu_em_ingles(pedido, texto):
+    return em_ingles() and pedido_en(pedido, texto)
 
 
 def _memoria_inicial():
@@ -33,6 +44,8 @@ def _memoria_inicial():
         "tentativas_silencio": 0,
         "genero": None,
         "tipo_ativo": None,
+        "encerramento_pendente": False,
+        "mapa_na_tela": False,
     }
 
 
@@ -158,7 +171,20 @@ def formatar_produto(produto):
     }
 
 
+def nome_exibicao(produto):
+    """Nome falado e escrito para o cliente, no idioma dele."""
+    nome = produto.get("nome", "Produto")
+    return traduzir_nome(nome) if em_ingles() else nome
+
+
+def mencionados_para_ia():
+    return [{**p, "nome": nome_exibicao(p)} for p in memoria["produtos_mencionados"].values()]
+
+
 def formatar_produto_para_contexto(p):
+    if em_ingles():
+        en = com_traducao(p)
+        p = {**p, "nome": en["nome_en"], "cor": en["cor_en"], "tamanho": en["tamanho_en"]}
     return (
         f"Nome: {p['nome']} | Preco: R${p['preco']:.2f} | "
         f"Estoque: {p['estoque']} | Descricao: {p['descricao']} | "
@@ -193,11 +219,11 @@ def token_match(texto, token):
 
 def detectar_genero(tokens):
     # Compara palavra inteira: "mas" (conjuncao) nao e masculino, e "women" nao contem "men"
-    palavras = {normalizar_texto(token).strip(".,?!") for token in tokens}
-    if palavras & {"feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres",
+    palavras = {re.sub(r"['’]", "", normalizar_texto(token)).strip(".,?!") for token in tokens}
+    if palavras & {"womens", "feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres",
                    "women", "woman", "female", "ladies"}:
         return "fem"
-    if palavras & {"masculino", "masculina", "masculinos", "masculinas", "masc", "homem", "homens",
+    if palavras & {"mens", "masculino", "masculina", "masculinos", "masculinas", "masc", "homem", "homens",
                    "men", "man", "male"}:
         return "mas"
     return None
@@ -275,12 +301,25 @@ def limpar_tokens_busca(palavras_chave, palavras_validas=None):
         "shoes": "tenis", "sandal": "sandalia", "sandals": "sandalia",
         "coat": "casaco", "jacket": "casaco", "hoodie": "moletom", "sweatshirt": "moletom",
         "sunglasses": "oculos", "glasses": "oculos", "belt": "cinto", "beanie": "touca",
-        "bottle": "garrafa",
+        "bottle": "garrafa", "bottles": "garrafa", "tee": "camisa", "t-shirt": "camisa", "t-shirts": "camisa",
+        "dresses": "vestido", "skirts": "saia", "caps": "bone", "hats": "bone", "shoe": "tenis",
+        "coats": "casaco", "jackets": "casaco", "hoodies": "moletom", "sweatshirts": "moletom",
+        "sweater": "moletom", "sweaters": "moletom", "belts": "cinto", "beanies": "touca", "boots": "bota",
+        "denim": "jeans", "plaid": "xadrez",
+        "xs": "pp", "s": "p", "l": "g", "xl": "gg", "xxl": "xg",
+        "small": "p", "medium": "m", "large": "g",
         "white": "branco", "black": "preto", "red": "vermelho", "blue": "azul",
         "green": "verde", "brown": "marrom", "gray": "cinza", "grey": "cinza", "beige": "bege",
     }
     stopwords.update({"mas", "women", "woman", "men", "man", "female", "male", "ladies",
                       "you", "have", "the", "any", "want", "need", "looking", "for", "some"})
+    if em_ingles():
+        stopwords.update({
+            "now", "and", "also", "too", "please", "show", "find", "get", "buy", "see", "like", "would", "could",
+            "can", "with", "that", "this", "these", "those", "one", "ones", "there", "are", "what", "which", "about",
+            "tell", "pair", "new", "something", "anything", "else", "then", "again", "just", "really", "maybe",
+            "mens", "womens", "men's", "women's", "size", "color", "colour",
+        })
 
     limpos = []
     for palavra in palavras_chave:
@@ -292,7 +331,7 @@ def limpar_tokens_busca(palavras_chave, palavras_validas=None):
             if p_sing in TIPOS_CONHECIDOS:
                 p_clean = p_sing
 
-        is_tamanho = p_clean in TAMANHOS_CONHECIDOS
+        is_tamanho = p_clean in TAMANHOS_CONHECIDOS or (em_ingles() and p_clean in {"xs", "s", "l", "xl", "xxl"})
         if (len(p_clean) <= 2 and not is_tamanho) or p_clean in stopwords:
             continue
         p_norm = sinonimos.get(p_clean, p_clean)
@@ -331,9 +370,15 @@ CORES_CONHECIDAS = {
 }
 
 TAMANHOS_CONHECIDOS = {
-    "p", "m", "g", "gg", "pp", "xg", "xxg", "unico",
+    "p", "m", "g", "gg", "pp", "xg", "xxg", "eg", "egg", "unico",
     "34", "36", "38", "40", "42", "44", "46", "48", "50",
     "35", "37", "39", "41", "43", "45"
+}
+
+# "calca preta tamanho M", "tenis numero 40": a palavra so anuncia o tamanho e nao e atributo
+# do produto. Sai so da busca por segmentos; fora dela, "quais tamanhos tem?" precisa dela.
+PALAVRAS_QUE_ANUNCIAM_TAMANHO = {
+    "tamanho", "tamanhos", "tam", "numero", "numeros", "numeracao", "size",
 }
 
 TOKENS_GENERO = {
@@ -356,17 +401,113 @@ def corrigir_tipo_transcrito(token):
     return parecidos[0] if parecidos else token
 
 
+def e_atributo(token):
+    """Cor, tamanho ou genero: qualifica a peca, nao e uma peca."""
+    return token in CORES_CONHECIDAS or token in TAMANHOS_CONHECIDOS or token in TOKENS_GENERO
+
+
+def tokens_de_busca(texto_baixo):
+    """Palavras uteis da frase para a busca. Em ingles, so pecas, cores e tamanhos reconhecidos."""
+    if em_ingles():
+        return [t for t in limpar_tokens_busca(texto_baixo.split()) if obter_tipo_segmento([t]) or e_atributo(t)]
+    return limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
+
+
+def separar_por_peca(tokens):
+    """["camisa", "calca", "preta"] -> [["camisa"], ["calca", "preta"]]. "camisa polo" e uma peca so."""
+    def tipo_de(token):
+        return None if token == "polo" else obter_tipo_segmento([token])
+
+    if len({tipo_de(t) for t in tokens} - {None}) < 2:
+        return [tokens]
+
+    # Em portugues a cor vem depois da peca; em ingles, antes ("white shirt black pants")
+    peca_primeiro = tipo_de(tokens[0]) is not None
+    grupos, atual = [], []
+    for token in tokens:
+        if peca_primeiro and tipo_de(token) and atual:
+            grupos.append(atual)
+            atual = []
+        atual.append(token)
+        if not peca_primeiro and tipo_de(token):
+            grupos.append(atual)
+            atual = []
+    if atual:
+        if peca_primeiro:
+            grupos.append(atual)
+        else:
+            grupos[-1].extend(atual)
+    return grupos
+
+
 def extrair_segmentos_busca(texto_baixo, palavras_validas=None):
     texto = normalizar_texto(texto_baixo)
     for tipo in sorted(TIPOS_CONHECIDOS, key=len, reverse=True):
         texto = re.sub(rf"\b(?:um|uma|o|a)\s+({tipo})\b", r", \1", texto)
-    partes = re.split(r"\s*(?:,|;|\b(?:e|ou|com)\b)\s*", texto)
+    partes = re.split(r"\s*(?:,|;|\b(?:e|ou|com|depois|and|or|with|then)\b)\s*", texto)
+    validas = set(limpar_tokens_busca(palavras_validas or []))
     segmentos = []
     for parte in partes:
-        tokens = limpar_tokens_busca(parte.split(), palavras_validas)
-        if tokens:
-            segmentos.append(tokens)
+        tokens = [
+            token for token in limpar_tokens_busca(parte.split(), palavras_validas)
+            if token not in PALAVRAS_QUE_ANUNCIAM_TAMANHO
+        ]
+        if em_ingles():
+            tokens = [
+                t for t in tokens
+                if obter_tipo_segmento([t]) or e_atributo(t) or t in validas or t in ORDINAIS_ESCOLHA
+            ]
+        if not tokens:
+            continue
+        tipo_anterior = obter_tipo_segmento(segmentos[-1]) if segmentos else None
+        if tipo_anterior and all(e_atributo(t) for t in tokens):
+            # "camisa preta e branca" sao duas camisas; "camisa preta, tamanho M" e uma so
+            if any(t in CORES_CONHECIDAS for t in tokens) and any(t in CORES_CONHECIDAS for t in segmentos[-1]):
+                segmentos.append([tipo_anterior, *tokens])
+            else:
+                segmentos[-1].extend(tokens)
+            continue
+        segmentos.extend(separar_por_peca(tokens))
     return segmentos
+
+
+def tipo_do_produto(produto):
+    return normalizar_texto(str(produto.get("tipo") or ""))
+
+
+def tipos_em_pauta():
+    """Pecas de que o cliente esta falando agora: a ativa ou, se pediu mais de uma, todas as da tela."""
+    ativo = memoria.get("tipo_ativo")
+    if not ativo:
+        return []
+    na_tela = list(dict.fromkeys(tipo_do_produto(p) for p in memoria.get("ultimos_produtos", []) if tipo_do_produto(p)))
+    return na_tela if ativo in na_tela else [ativo]
+
+
+# Falam da peca que ja esta na conversa ("tem mais barata?"), nao de outra
+QUALIFICADORES = {
+    "barato", "barata", "baratos", "baratas", "caro", "cara", "caros", "caras", "maior", "maiores", "menor",
+    "menores", "simples", "bonito", "bonita", "confortavel", "promocao", "novo", "nova", "cor", "cores",
+    "tamanho", "tamanhos", "preco", "cheaper", "cheap", "bigger", "smaller", "larger", "color", "size", "price",
+}
+
+
+def tipos_herdados(palavras):
+    """
+    Pecas da conversa que completam um pedido sem peca ("quero preta"). Vazio quando a pessoa citou
+    outra peca, mesmo uma que a loja nao tem: "gravata" depois de "camisa" nao vira "gravata camisa".
+    """
+    em_pauta = tipos_em_pauta()
+    tokens = limpar_tokens_busca(palavras)
+    if not em_pauta or obter_tipo_segmento(tokens):
+        return []
+    outros = [t for t in tokens if not e_atributo(t) and t not in QUALIFICADORES]
+    if outros:
+        produtos = db_service.fetchall("SELECT * FROM produtos ORDER BY nome, cor, tamanho")
+        da_peca = [texto_produto(p) for p in produtos if any(token_match(texto_produto(p), t) for t in em_pauta)]
+        if not any(token_match(texto, token) for texto in da_peca for token in outros):
+            return []
+    return em_pauta
 
 
 def extrair_trecho_busca_ativa(texto_baixo):
@@ -400,6 +541,34 @@ def extrair_trecho_busca_ativa(texto_baixo):
     return melhor_trecho or texto_baixo
 
 
+def tamanhos_produto(produto):
+    # "P, M, G, GG" -> {"p", "m", "g", "gg"}; a virgula nao pode ficar grudada no tamanho
+    bruto = normalizar_texto(str(obter_campo(produto, "tamanho") or ""))
+    return {tamanho for tamanho in re.split(r"[\s,;/|]+", bruto) if tamanho}
+
+
+def produto_tem_atributo(produto, token):
+    """Tamanho e comparado so com a lista de tamanhos do produto; o resto, com o texto todo."""
+    token_norm = normalizar_texto(token).strip()
+    if token_norm in TAMANHOS_CONHECIDOS:
+        return token_norm in tamanhos_produto(produto)
+    return token_match(texto_produto(produto), token)
+
+
+def descrever_atributos_faltantes(atributos, idioma="pt"):
+    # ["preta", "50"] -> "preta no tamanho 50"
+    tamanhos = [a.upper() for a in atributos if normalizar_texto(a) in TAMANHOS_CONHECIDOS]
+    outros = [a for a in atributos if normalizar_texto(a) not in TAMANHOS_CONHECIDOS]
+    if idioma != "pt":
+        tamanhos = [traduzir_palavra(t).upper() for t in tamanhos]
+        outros = [traduzir_palavra(a).lower() for a in outros]
+    partes = list(outros)
+    if tamanhos:
+        prefixo = "no tamanho" if idioma == "pt" else "in size"
+        partes.append(f"{prefixo} {' / '.join(tamanhos)}")
+    return " ".join(partes)
+
+
 def obter_tipo_segmento(tokens):
     for token in tokens:
         if token in TIPOS_CONHECIDOS:
@@ -421,7 +590,7 @@ def ordenar_por_aderencia(produtos, tipo_base=None, atributos=None):
         produtos,
         key=lambda p: (
             -sum(1 for atributo in atributos if token_match(texto_principal(p), atributo)),
-            -sum(1 for atributo in atributos if token_match(texto_produto(p), atributo)),
+            -sum(1 for atributo in atributos if produto_tem_atributo(p, atributo)),
             0 if tipo_base and token_match(texto_produto(p), tipo_base) else 1,
             normalizar_texto(obter_campo(p, "nome")),
         )
@@ -430,6 +599,7 @@ def ordenar_por_aderencia(produtos, tipo_base=None, atributos=None):
 
 
 def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
+    """Com uma peca, ate 3 opcoes; com duas ou mais, opcoes de cada uma, na ordem do pedido."""
     segmentos = extrair_segmentos_busca(texto_baixo, palavras_validas)
     if not segmentos:
         return None
@@ -442,8 +612,24 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
     resultados = []
     faltas = []
     ids_escolhidos = set()
+    limite = max(2, min(3, 6 // len(segmentos)))
+    genero_memoria = genero
+
+    def adicionar(escolhidos):
+        adicionados = 0
+        for produto in escolhidos:
+            produto_id = obter_campo(produto, "id", 0)
+            if produto_id in ids_escolhidos:
+                continue
+            resultados.append(formatar_produto(produto))
+            ids_escolhidos.add(produto_id)
+            adicionados += 1
+            if adicionados >= limite:
+                break
 
     for tokens in segmentos:
+        # "camisa masculina e calca feminina": o genero dito junto da peca vale para ela
+        genero = detectar_genero(tokens) or genero_memoria
         tokens_sem_genero = [t for t in tokens if t not in TOKENS_GENERO]
         if not tokens_sem_genero:
             continue
@@ -454,19 +640,11 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
         for produto in com_estoque:
             if genero and genero_produto(produto) != genero:
                 continue
-            texto = texto_produto(produto)
-            if all(token_match(texto, token) for token in tokens_sem_genero):
+            if all(produto_tem_atributo(produto, token) for token in tokens_sem_genero):
                 candidatos_exatos.append(produto)
 
         if candidatos_exatos:
-            escolhidos = ordenar_por_aderencia(candidatos_exatos, tipo, atributos)
-            for produto in escolhidos:
-                produto_id = obter_campo(produto, "id", 0)
-                if produto_id not in ids_escolhidos:
-                    resultados.append(formatar_produto(produto))
-                    ids_escolhidos.add(produto_id)
-                    if len(segmentos) > 1 or len(resultados) >= 3:
-                        break
+            adicionar(ordenar_por_aderencia(candidatos_exatos, tipo, atributos))
             continue
 
         if not tipo:
@@ -485,21 +663,15 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
             continue
 
         escolhidos = ordenar_por_aderencia(candidatos_tipo, tipo, atributos)
-        produto_referencia_falta = escolhidos[0] if escolhidos else None
-        for produto in escolhidos:
-            produto_id = obter_campo(produto, "id", 0)
-            if produto_id not in ids_escolhidos:
-                resultados.append(formatar_produto(produto))
-                ids_escolhidos.add(produto_id)
-                produto_referencia_falta = produto
-                if len(segmentos) > 1 or len(resultados) >= 3:
-                    break
+        adicionar(escolhidos)
 
-        texto_referencia = texto_produto(produto_referencia_falta) if produto_referencia_falta else ""
+        # O que falta e medido no produto mais parecido (o 1o da ordenacao), e nao no ultimo
+        # sugerido: senao "calca preta" vira "nao encontrei calca preta" por causa da calca bege.
+        produto_referencia_falta = escolhidos[0] if escolhidos else None
         faltando = [
             token for token in atributos
             if (token in CORES_CONHECIDAS or token not in {"fem", "mas"})
-            and not token_match(texto_referencia, token)
+            and not (produto_referencia_falta and produto_tem_atributo(produto_referencia_falta, token))
         ]
         if faltando:
             faltas.append({"tipo": tipo, "atributos": faltando})
@@ -508,23 +680,28 @@ def buscar_produtos_por_segmentos(texto_baixo, palavras_validas=None):
         return None
 
     return {
-        "produtos": resultados[:3],
+        "produtos": resultados,
         "faltas": faltas,
-        "segmentos_total": len(segmentos),
-        "segmentos_encontrados": len(resultados[:3]),
     }
 
 
 def montar_resposta_busca_natural(produtos, faltas=None, idioma="pt"):
     faltas = faltas or []
-    nomes = [p.get("nome", "Produto") for p in produtos[:3]]
+    nomes = [nome_exibicao(p) for p in produtos]
 
     if idioma != "pt":
         if faltas:
             avisos = []
             for falta in faltas:
-                atributos = " ".join(falta["atributos"])
-                avisos.append(f"I couldn't find {falta['tipo']} in {atributos}")
+                # Em ingles a cor vem antes da peca: "black pants in size L"
+                tamanhos = [a for a in falta["atributos"] if normalizar_texto(a) in TAMANHOS_CONHECIDOS]
+                outros = [a for a in falta["atributos"] if a not in tamanhos]
+                partes = [
+                    descrever_atributos_faltantes(outros, idioma),
+                    traduzir_palavra(falta["tipo"]).lower(),
+                    descrever_atributos_faltantes(tamanhos, idioma),
+                ]
+                avisos.append("I couldn't find " + " ".join(parte for parte in partes if parte))
             if not nomes:
                 return f"{'. '.join(avisos)}. If you want, I can look for something similar."
             return f"{'. '.join(avisos)}. I found these similar options: {', '.join(nomes)}. Do any of them work for you?"
@@ -535,7 +712,7 @@ def montar_resposta_busca_natural(produtos, faltas=None, idioma="pt"):
     if faltas:
         avisos = []
         for falta in faltas:
-            atributos = " ".join(falta["atributos"])
+            atributos = descrever_atributos_faltantes(falta["atributos"], idioma)
             avisos.append(f"Nao encontrei {falta['tipo']} {atributos}".strip())
         if not nomes:
             return f"{'. '.join(avisos)}. Se quiser, eu posso procurar algo parecido para voce."
@@ -549,13 +726,14 @@ def montar_resposta_busca_natural(produtos, faltas=None, idioma="pt"):
 def is_confirmacao_lista(texto_baixo):
     texto = normalizar_texto(texto_baixo).replace(",", "").replace(".", "").replace("?", "").strip()
     confirmacoes = {
+        "sim por favor", "sim quero", "quero sim", "claro", "claro que sim", "pode sim", "amei",
         "sim", "sim gostei", "gostei", "gostei sim", "adorei", "perfeito", "pode ser",
         "esse", "essa", "esses", "essas", "quero esse", "quero essa", "levei", "vou querer",
         "pode colocar", "coloca", "coloque", "quero", "quero por favor", "quero esses", "quero essas",
         "gostei das duas", "gostei dos dois", "gostei de ambas", "gostei de ambos",
         "quero as duas", "quero os dois", "as duas", "os dois",
     }
-    return texto in confirmacoes
+    return texto in confirmacoes or pediu_em_ingles("gostei", texto_baixo)
 
 
 def montar_resposta_mapa(produtos, idioma="pt"):
@@ -571,11 +749,12 @@ def montar_resposta_mapa(produtos, idioma="pt"):
 
 def is_negacao_curta(texto_baixo):
     texto = normalizar_texto(texto_baixo).replace(",", "").replace(".", "").replace("?", "").strip()
-    return texto in {"nao", "nao gostei", "nao quero", "nenhum", "nenhuma", "outra opcao", "outras opcoes"}
+    return texto in {"nao", "nao gostei", "nao quero", "nenhum", "nenhuma", "outra opcao", "outras opcoes"} \
+        or pediu_em_ingles("nao", texto_baixo)
 
 
 def montar_resposta_multiplos_produtos(produtos, idioma="pt"):
-    nomes = [p.get("nome", "Produto") for p in produtos[:3]]
+    nomes = [nome_exibicao(p) for p in produtos[:3]]
     if idioma != "pt":
         return f"I found these options for you: {', '.join(nomes)}. Do any of them work for you?"
     return f"Encontrei estas opcoes para voce: {', '.join(nomes)}. Alguma delas te agradou?"
@@ -585,13 +764,8 @@ def buscar_produtos_sql(palavras_chave):
     if not palavras_chave:
         return []
 
-    # Se nao houver nenhum tipo conhecido nas palavras_chave, e houver tipo_ativo na memoria, herda-o
-    tokens = limpar_tokens_busca(palavras_chave)
-    tem_tipo = any(t.lower() in TIPOS_CONHECIDOS or (len(t) > 3 and t.lower().endswith("s") and t.lower()[:-1] in TIPOS_CONHECIDOS) for t in tokens)
-    if not tem_tipo and memoria.get("tipo_ativo"):
-        tipo_herdado = memoria["tipo_ativo"]
-        if tipo_herdado.lower() not in [t.lower() for t in tokens]:
-            palavras_chave = list(palavras_chave) + [tipo_herdado]
+    # Sem peca no pedido ("quero preta"), vale a peca de que ja se falava
+    palavras_chave = list(palavras_chave) + tipos_herdados(palavras_chave)
 
     todos_produtos_raw = db_service.fetchall(
         "SELECT * FROM produtos ORDER BY nome, cor, tamanho"
@@ -725,6 +899,8 @@ def is_pedido_catalogo_por_genero(texto_baixo):
         "tem", "voces tem", "o que tem", "quais", "opcao", "opcoes",
         "produto", "produtos", "loja", "nessa loja", "nesta loja",
     ]
+    if em_ingles():
+        termos_consulta += ["have", "show", "anything", "something", "options", "products"]
     return any(termo in texto for termo in termos_consulta)
 
 
@@ -739,7 +915,7 @@ async def responder_catalogo_por_genero(pergunta, idioma):
         memoria["produtos_mencionados"][produto["id"]] = produto
 
     if produtos:
-        nomes = ", ".join(produto["nome"] for produto in produtos[:3])
+        nomes = ", ".join(nome_exibicao(produto) for produto in produtos[:3])
         if idioma == "pt":
             publico = "homem" if genero == "mas" else "mulher"
             resposta = f"Para {publico}, encontrei estas opcoes: {nomes}. Alguma delas te agradou?"
@@ -758,8 +934,23 @@ async def responder_catalogo_por_genero(pergunta, idioma):
     return {"resposta": resposta, "resultados": [], "acao": "NENHUM"}
 
 
+OCASIOES_EN = {
+    r"\b(clothes|clothing|outfits?|wear)\b": "roupa",
+    r"\b(party|parties|wedding)\b": "festa", r"\bnight out\b": "noite", r"\bdate\b": "encontro",
+    r"\b(cold|winter)\b": "frio", r"\b(hot|summer|beach)\b": "calor",
+    r"\b(work|office)\b": "trabalho", r"\b(gift|present)\b": "presente",
+}
+
+
+def texto_de_ocasiao(texto_baixo):
+    if not em_ingles():
+        return normalizar_texto(texto_baixo)
+    texto = texto_en(texto_baixo)
+    return " ".join(termo for padrao, termo in OCASIOES_EN.items() if re.search(padrao, texto))
+
+
 def is_pedido_por_occasiao(texto_baixo):
-    texto = normalizar_texto(texto_baixo)
+    texto = texto_de_ocasiao(texto_baixo)
     termos_ocasiao = [
         "festa", "sair", "saida", "noite", "balada", "evento", "encontro", "passeio",
         "frio", "calor", "trabalho", "casual", "presente",
@@ -769,7 +960,7 @@ def is_pedido_por_occasiao(texto_baixo):
 
 
 def buscar_produtos_por_occasiao(texto_baixo, limite=4):
-    texto = normalizar_texto(texto_baixo)
+    texto = texto_de_ocasiao(texto_baixo)
     todos = listar_todos_produtos_formatados()
 
     if any(termo in texto for termo in ["festa", "sair", "saida", "noite", "balada", "evento", "encontro"]):
@@ -814,6 +1005,8 @@ def buscar_produtos_por_occasiao(texto_baixo, limite=4):
 def is_pedido_catalogo(texto_baixo):
     texto = normalizar_texto(texto_baixo)
     termos_catalogo = ["produto", "produtos", "opcao", "opcoes", "mais", "outro", "outros", "quais"]
+    if em_ingles():
+        termos_catalogo = ["product", "option", "what else"]
     return any(termo in texto for termo in termos_catalogo) and not is_pedido_mapa(texto_baixo)
 
 
@@ -824,33 +1017,32 @@ def is_pergunta_o_que_tem(texto_baixo):
         r"^(e\s+)?o\s+que\s+(voces|voce|vcs|vc)?\s*(tem|tens|vendem|vende)\b",
         r"^(e\s+)?o\s+que\s+(tem|vende|vendem)\s+(ai|aqui|na loja|de bom)\b",
         r"^(e\s+)?o\s+que\s+(tem|vende|vendem)$",
-        r"\bwhat\s+do\s+you\s+(have|sell)\b",
+        r"\bwhat\s+(else\s+)?do\s+you\s+(have|sell)\b",
     ]
     return any(re.search(padrao, texto) for padrao in padroes)
 
 
 def is_pedido_catalogo_geral(texto_baixo):
     if is_pergunta_o_que_tem(texto_baixo) and not is_pedido_mapa(texto_baixo):
-        tokens = [t for t in limpar_tokens_busca(extrair_palavras_busca(texto_baixo)) if t in TIPOS_CONHECIDOS]
+        tokens = [t for t in tokens_de_busca(texto_baixo) if t in TIPOS_CONHECIDOS]
         if not tokens:
             return True
     if not is_pedido_catalogo(texto_baixo):
         return False
-    tokens = limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
-    return not tokens
+    return not tokens_de_busca(texto_baixo)
 
 
 def is_pedido_provador(texto_baixo):
     texto = normalizar_texto(texto_baixo)
     termos = ["provador", "provadores", "vestiario", "experimentar", "provar", "vestir", "trocar", "cabine"]
-    return any(t in texto for t in termos)
+    return any(t in texto for t in termos) or pediu_em_ingles("provador", texto_baixo)
 
 
 def is_pedido_caixa(texto_baixo):
     texto = normalizar_texto(texto_baixo)
     # Detecta se pergunta onde pagar, onde é o caixa, ou onde finalizar/efetuar a compra
     termos_onde = ["onde", "aonde", "como chego", "como ir", "caminho", "localizacao", "onde fica", "onde e"]
-    if "caixa" in texto:
+    if "caixa" in texto or pediu_em_ingles("caixa", texto_baixo):
         return True
     if any(o in texto for o in termos_onde) and any(c in texto for c in ["pagar", "pagamento", "comprar", "compra", "finalizar", "efetuar"]):
         return True
@@ -870,15 +1062,46 @@ def is_confirmacao_compra(texto_baixo):
         "quero pagar", "vou pagar", "posso pagar", "quero finalizar", "finalizar a compra",
         "finalizar compra", "fechar a compra", "fechar compra",
     ]
-    return any(termo in texto for termo in termos_compra)
+    return any(termo in texto for termo in termos_compra) or pediu_em_ingles("compra", texto_baixo)
 
 
 def texto_encerramento(idioma="pt"):
+    # O tempo exato fica com a tela (e maior quando ha um mapa aberto)
     return (
-        "Obrigado por usar o Kiosk. Estou encerrando esta sessão e o totem será reiniciado em 10 segundos."
+        "Obrigado por usar o Kiosk. A tela fica aberta por mais alguns segundos e depois o totem será reiniciado."
         if idioma == "pt"
-        else "Thank you for using Kiosk. I am ending this session and the kiosk will restart in 10 seconds."
+        else "Thank you for using Kiosk. The screen will stay open for a few more seconds and then the kiosk will restart."
     )
+
+
+def perguntar_antes_de_encerrar(idioma="pt", despedida=True):
+    """Pergunta se falta algo; a proxima resposta (ou o silencio) decide se a sessao termina."""
+    if idioma == "pt":
+        resposta = "Antes de encerrar, deseja mais alguma coisa?" if despedida else "Posso ajudar com mais alguma coisa?"
+    else:
+        resposta = "Before we finish, do you need anything else?" if despedida else "Can I help you with anything else?"
+    memoria["encerramento_pendente"] = True
+    memoria["historico_conversas"].append({"role": "assistant", "content": resposta})
+    return {"resposta": resposta, "resultados": [], "acao": "NENHUM"}
+
+
+def encerrar(idioma="pt"):
+    limpar_memoria()
+    return {"resposta": texto_encerramento(idioma), "resultados": [], "acao": "ENCERRAR"}
+
+
+def recusa_mais_ajuda(texto_baixo):
+    """Resposta a "deseja mais alguma coisa?" que encerra a sessao."""
+    if tokens_de_busca(texto_baixo) and obter_tipo_segmento(tokens_de_busca(texto_baixo)):
+        return False  # "nao, obrigado... ah, e uma calca?"
+    if pediu_em_ingles("nada_mais", texto_baixo) or is_encerramento(texto_baixo):
+        return True
+    texto = " ".join(re.sub(r"[^a-z0-9 ]", " ", normalizar_texto(texto_baixo)).split())
+    return bool(re.search(
+        r"^(nao|nada|nao nao|nao precisa)$|\b(so|era so) isso\b|\bmais nada\b|\bnada mais\b|\bobrigad[oa]\b|"
+        r"\bpode (encerrar|fechar|finalizar)\b|\bja terminei\b|\btchau\b",
+        texto,
+    ))
 
 
 def destino_caixa():
@@ -893,7 +1116,7 @@ def destino_caixa():
 def is_pergunta_pagamento(texto_baixo):
     texto = normalizar_texto(texto_baixo)
     termos_pagamento = ["boleto", "pix", "cartao", "credito", "debito", "parcelar", "pagamento", "pagar"]
-    return any(termo in texto for termo in termos_pagamento)
+    return any(termo in texto for termo in termos_pagamento) or pediu_em_ingles("pagamento", texto_baixo)
 
 
 def is_encerramento(texto_baixo):
@@ -901,9 +1124,10 @@ def is_encerramento(texto_baixo):
     palavras = texto.split()
     despedidas = {
         "tchau", "thcau", "tcau", "tchao", "tchauu",
-        "obrigado", "obrigada", "valeu", "encerrar", "bye", "thanks", "falou",
+        "obrigado", "obrigada", "valeu", "encerrar", "bye", "goodbye", "thanks", "falou",
     }
-    return (any(w in palavras for w in despedidas) or "ate logo" in texto) and len(palavras) <= 4
+    despediu = any(w in palavras for w in despedidas) or "ate logo" in texto or (em_ingles() and "thank you" in texto)
+    return despediu and len(palavras) <= 4
 
 
 def is_pedido_atendente(texto_baixo):
@@ -916,7 +1140,7 @@ def is_pedido_atendente(texto_baixo):
         "nao consigo", "nao entendeu", "nao entendo", "chama alguem",
         "chama um atendente", "quero um atendente", "quero ajuda",
     ]
-    return any(termo in texto for termo in termos)
+    return any(termo in texto for termo in termos) or pediu_em_ingles("atendente", texto_baixo)
 
 
 def is_pedido_mapa(texto_baixo):
@@ -947,6 +1171,7 @@ def is_pedido_mapa(texto_baixo):
         or "encontra" in texto
         or "chegar" in texto
         or "me leva" in texto
+        or pediu_em_ingles("mapa", texto_baixo)
     )
 
 
@@ -960,7 +1185,7 @@ def is_confirmacao_positiva(texto_baixo):
         "quero ver", "me mostra", "me mostre", "mostra", "mostre", "ver",
         "abrir", "abre", "pode abrir", "abre o mapa", "abrir o mapa",
     }
-    return texto in afirmacoes
+    return texto in afirmacoes or pediu_em_ingles("sim", texto_baixo)
 
 
 def ia_ofereceu_mapa_no_historico():
@@ -973,10 +1198,10 @@ def ia_ofereceu_mapa_no_historico():
 
     ultima_resposta_ia = normalizar_texto(msgs_assistente[-1].get("content", ""))
     tem_mapa = any(termo in ultima_resposta_ia for termo in [
-        "mapa", "localizacao", "caminho", "corredor", "mostrar", "onde", "rota"
+        "mapa", "localizacao", "caminho", "corredor", "mostrar", "onde", "rota", "the map",
     ])
     tem_convite = any(termo in ultima_resposta_ia for termo in [
-        "quer", "gostaria", "deseja", "posso", "posso te", "quer que eu", "voce quer"
+        "quer", "gostaria", "deseja", "posso", "posso te", "quer que eu", "voce quer", "would you like",
     ])
     return tem_mapa and tem_convite and "?" in ultima_resposta_ia
 
@@ -1003,6 +1228,8 @@ def is_pedido_resumo_rotas(texto_baixo):
         "mostrar eles", "mostra eles", "mostrar elas", "mostra elas",
         "mostrar esses", "mostra esses", "mostrar essas", "mostra essas",
     ]
+    if em_ingles() and pedido_en("mapa", texto_baixo) and pedido_en("tudo", texto_baixo):
+        return True
     return (tem_rota and tem_total) or any(frase in texto for frase in frases_naturais)
 
 
@@ -1014,7 +1241,7 @@ def menciona_todos_os_produtos(texto_baixo):
         "os dois no mapa", "as duas no mapa",
         "todos eles", "todas elas",
     ]
-    if any(expressao in texto for expressao in expressoes):
+    if any(expressao in texto for expressao in expressoes) or pediu_em_ingles("tudo", texto_baixo):
         return True
     
     palavras_plurais = {"eles", "elas", "esses", "essas", "estes", "estas"}
@@ -1028,7 +1255,7 @@ def juntar_nomes(produtos, conjuncao="e"):
     """"Camisa A", "Camisa A e Calça B", "Camisa A, Calça B e Boné C" (para falar o trajeto em voz)."""
     nomes = []
     for produto in produtos or []:
-        nome = produto.get("nome")
+        nome = nome_exibicao(produto) if produto.get("nome") else None
         if nome and nome not in nomes:
             nomes.append(nome)
     if len(nomes) <= 1:
@@ -1062,6 +1289,8 @@ def selecionar_produtos_para_mapa(texto_baixo, produtos_memoria):
         token for token in normalizar_texto(texto_baixo).replace(",", " ").replace("?", " ").split()
         if len(token) > 2 and token not in stopwords_mapa
     ]
+    if em_ingles():
+        tokens = tokens_de_busca(texto_baixo)
     if not tokens:
         return list(produtos_memoria[:1] if produtos_memoria else pool[:1])
 
@@ -1077,6 +1306,13 @@ def selecionar_produtos_para_mapa(texto_baixo, produtos_memoria):
 
     maior_score = max(score for score, _ in pontuados)
     return [produto for score, produto in pontuados if score == maior_score]
+
+
+def palavras_da_frase(texto_baixo):
+    """Palavras para comparar com o nome dos produtos (em ingles, ja traduzidas)."""
+    if em_ingles():
+        return tokens_de_busca(texto_baixo)
+    return [normalizar_texto(w.strip(".,?!")) for w in texto_baixo.split()]
 
 
 def extrair_palavras_busca(texto_baixo):
@@ -1104,7 +1340,7 @@ async def responder_sobre_produtos(pergunta, produtos, idioma):
     contexto = "Mantenha o assunto nestes produtos ja apresentados:\n" + "\n---\n".join(
         [formatar_produto_para_contexto(p) for p in produtos]
     )
-    todos_prods = list(memoria["produtos_mencionados"].values())
+    todos_prods = mencionados_para_ia()
     resposta = await perguntar_llm(
         pergunta,
         contexto_produtos=contexto,
@@ -1133,7 +1369,7 @@ async def responder_catalogo_geral(pergunta, idioma):
         "Exemplos:\n"
         + "\n---\n".join([formatar_produto_para_contexto(p) for p in produtos])
     )
-    todos_prods = list(memoria["produtos_mencionados"].values())
+    todos_prods = mencionados_para_ia()
     resposta = await perguntar_llm(
         pergunta,
         contexto_produtos=contexto,
@@ -1167,7 +1403,7 @@ async def responder_por_occasiao(pergunta, idioma):
             contexto_produtos=contexto,
             idioma=idioma,
             historico=memoria["historico_conversas"][:-1],
-            todos_produtos=list(memoria["produtos_mencionados"].values()),
+            todos_produtos=mencionados_para_ia(),
         )
     memoria["historico_conversas"].append({"role": "assistant", "content": resposta})
     return {"resposta": resposta, "resultados": produtos, "acao": "MOSTRAR_PRODUTOS"}
@@ -1177,13 +1413,15 @@ async def responder_por_occasiao(pergunta, idioma):
 def is_pedido_mais_opcoes(texto_baixo):
     texto = normalizar_texto(texto_baixo)
     termos_mais = ["mais opcao", "mais opcoes", "outra opcao", "outras opcoes", "outros", "outras", "tem mais", "mostra mais", "mostre mais", "ver mais"]
-    return any(t in texto for t in termos_mais)
+    return any(t in texto for t in termos_mais) or pediu_em_ingles("mais_opcoes", texto_baixo)
 
 
 GENEROS_FEMININOS = {"feminino", "feminina", "femininos", "femininas", "fem", "mulher", "mulheres"}
 GENEROS_MASCULINOS = {"masculino", "masculina", "masculinos", "masculinas", "masc", "homem", "homens"}
 ORDINAIS_ESCOLHA = {
     "primeira": 0, "primeiro": 0, "segunda": 1, "segundo": 1, "terceira": 2, "terceiro": 2,
+    "ultima": -1, "ultimo": -1,
+    "first": 0, "second": 1, "third": 2, "last": -1,
 }
 
 
@@ -1194,7 +1432,56 @@ def expressa_preferencia(texto_baixo):
         "gostei", "adorei", "amei", "curti", "prefiro",
         "vou levar", "quero levar", "vou querer", "vou pegar", "fico com", "vou ficar com",
     ]
-    return any(termo in texto for termo in termos)
+    return any(termo in texto for termo in termos) or pediu_em_ingles("preferencia", texto_baixo)
+
+
+def agrupar_por_tipo(produtos):
+    grupos = {}
+    for produto in produtos:
+        grupos.setdefault(tipo_do_produto(produto), []).append(produto)
+    return grupos
+
+
+def precisa_escolher_por_peca(produtos):
+    """Ha mais de uma peca na tela e mais de uma opcao de alguma delas: "gostei" sozinho nao decide."""
+    grupos = agrupar_por_tipo(produtos)
+    return len(grupos) > 1 and len(produtos) > len(grupos)
+
+
+def escolher_por_peca(texto_baixo, candidatos):
+    """"Gostei da camisa preta e da segunda calca": cada trecho escolhe dentro da propria peca."""
+    grupos = agrupar_por_tipo(candidatos)
+    escolhidos = []
+    for tokens in extrair_segmentos_busca(texto_baixo):
+        tipo = obter_tipo_segmento(tokens)
+        opcoes = grupos.get(tipo, []) if tipo else candidatos
+        posicao = next((ORDINAIS_ESCOLHA[t] for t in tokens if t in ORDINAIS_ESCOLHA), None)
+        if posicao is not None:
+            restantes = [opcoes[posicao]] if posicao < len(opcoes) and opcoes else []
+        else:
+            genero = detectar_genero(tokens)
+            restantes = [p for p in opcoes if not genero or genero_produto(p) == genero]
+            atributos = [t for t in tokens if t != tipo and t not in TOKENS_GENERO]
+            if atributos and restantes:
+                pontos = [sum(produto_tem_atributo(p, t) for t in atributos) for p in restantes]
+                restantes = [p for p, ponto in zip(restantes, pontos) if ponto and ponto == max(pontos)]
+        # So vale se o trecho decidiu mesmo por uma opcao
+        if len(restantes) == 1 and restantes[0] not in escolhidos:
+            escolhidos.append(restantes[0])
+    return escolhidos
+
+
+def perguntar_qual_opcao(produtos, idioma="pt"):
+    pecas = [normalizar_texto(grupo[0]["tipo"]) if not grupo[0].get("tipo") else str(grupo[0]["tipo"]).lower()
+             for grupo in agrupar_por_tipo(produtos).values()]
+    if idioma == "pt":
+        lista = " e ".join(f"qual {peca}" for peca in pecas)
+        resposta = f"Que bom! Me diga {lista} você prefere, por exemplo pela cor."
+    else:
+        lista = " and ".join(f"which {traduzir_palavra(peca).lower()}" for peca in pecas)
+        resposta = f"Great! Tell me {lista} you prefer, for example by color."
+    memoria["historico_conversas"].append({"role": "assistant", "content": resposta})
+    return {"resposta": resposta, "resultados": [], "acao": "NENHUM"}
 
 
 def detectar_produtos_escolhidos(texto_baixo, candidatos):
@@ -1206,6 +1493,9 @@ def detectar_produtos_escolhidos(texto_baixo, candidatos):
     if len(candidatos) < 2 or not expressa_preferencia(texto_baixo):
         return []
 
+    if precisa_escolher_por_peca(candidatos):
+        return escolher_por_peca(texto_baixo, candidatos)
+
     texto = normalizar_texto(texto_baixo)
     for sinal in (",", ".", "?", "!"):
         texto = texto.replace(sinal, " ")
@@ -1214,8 +1504,6 @@ def detectar_produtos_escolhidos(texto_baixo, candidatos):
     for palavra, indice in ORDINAIS_ESCOLHA.items():
         if palavra in palavras and indice < len(candidatos):
             return [candidatos[indice]]
-    if "ultima" in palavras or "ultimo" in palavras:
-        return [candidatos[-1]]
 
     restantes = list(candidatos)
     genero = (
@@ -1228,7 +1516,8 @@ def detectar_produtos_escolhidos(texto_baixo, candidatos):
         if do_genero:
             restantes = do_genero
 
-    tokens = [t for t in limpar_tokens_busca(palavras) if t not in TOKENS_GENERO]
+    tokens = tokens_de_busca(texto_baixo) if em_ingles() else limpar_tokens_busca(palavras)
+    tokens = [t for t in tokens if t not in TOKENS_GENERO]
     if tokens:
         pontuados = [(sum(1 for t in tokens if token_match(texto_produto(p), t)), p) for p in restantes]
         melhor = max(pontuacao for pontuacao, _ in pontuados)
@@ -1258,6 +1547,17 @@ def produtos_de_interesse(fallback=None):
 async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
     if sessao_id is not None:
         usar_sessao(sessao_id)
+    _idioma_atual.set(idioma)
+
+    resposta = await _processar_turno(pergunta, idioma)
+
+    memoria["mapa_na_tela"] = resposta["acao"] in ("ABRIR_MAPA", "ABRIR_ROTAS")
+    if em_ingles():
+        resposta["resultados"] = [com_traducao(p) for p in resposta["resultados"]]
+    return resposta
+
+
+async def _processar_turno(pergunta, idioma):
     print(f"\n--- Nova Requisicao: {pergunta} --- Idioma: {idioma}")
     
     # Garante a inicialização do histórico e variáveis
@@ -1272,18 +1572,14 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
     if not pergunta or not pergunta.strip():
         memoria["tentativas_silencio"] += 1
-        if memoria["tentativas_silencio"] == 1:
-            resposta_texto = (
-                "Olá, tem alguém aí?"
-                if idioma == "pt"
-                else "Hello, is anyone there?"
-            )
-            memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
-            return {"resposta": resposta_texto, "resultados": [], "acao": "NENHUM"}
-        else:
-            resposta_texto = texto_encerramento(idioma)
-            limpar_memoria()
-            return {"resposta": resposta_texto, "resultados": [], "acao": "ENCERRAR"}
+        if memoria["tentativas_silencio"] > 1 or memoria.get("encerramento_pendente"):
+            return encerrar(idioma)
+        if memoria.get("mapa_na_tela"):
+            # Estava calado porque olhava o mapa: pergunta se falta algo em vez de "tem alguem ai?"
+            return perguntar_antes_de_encerrar(idioma, despedida=False)
+        resposta_texto = "Olá, tem alguém aí?" if idioma == "pt" else "Hello, is anyone there?"
+        memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
+        return {"resposta": resposta_texto, "resultados": [], "acao": "NENHUM"}
 
     # Se o usuário falou algo, reseta as tentativas de silêncio
     memoria["tentativas_silencio"] = 0
@@ -1321,26 +1617,38 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         and is_confirmacao_positiva(texto_baixo)
     )
 
+    # A pergunta "deseja mais alguma coisa?" vale so para a resposta seguinte
+    perguntou_se_quer_mais = memoria.get("encerramento_pendente", False)
+    memoria["encerramento_pendente"] = False
+    if perguntou_se_quer_mais:
+        if recusa_mais_ajuda(texto_baixo):
+            return encerrar(idioma)
+        if is_confirmacao_positiva(texto_baixo):
+            resposta_texto = "Claro! O que mais você procura?" if idioma == "pt" else "Sure! What else are you looking for?"
+            memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
+            return {"resposta": resposta_texto, "resultados": [], "acao": "NENHUM"}
+
     if is_encerramento(texto_baixo):
-        resposta_texto = texto_encerramento(idioma)
-        limpar_memoria()
-        return {"resposta": resposta_texto, "resultados": [], "acao": "ENCERRAR"}
+        return perguntar_antes_de_encerrar(idioma)
 
     # Verifica se o usuário está pedindo mais opções / variação do tipo ativo
     if is_pedido_mais_opcoes(texto_baixo) and memoria.get("tipo_ativo"):
-        tipo_ativo = memoria["tipo_ativo"]
-        genero = memoria.get("genero")
+        tipos = tipos_em_pauta()
         
         # Busca produtos do mesmo tipo
         todos = listar_todos_produtos_formatados()
-        candidatos = [p for p in todos if token_match(texto_produto(p), tipo_ativo)]
         
         # Exclui os que já foram mostrados recentemente
         ids_mostrados = {p["id"] for p in memoria.get("ultimos_produtos", [])}
-        novos_candidatos = [p for p in candidatos if p["id"] not in ids_mostrados]
+        novos_candidatos = []
+        for tipo in tipos:
+            novos_candidatos += [
+                p for p in todos
+                if token_match(texto_produto(p), tipo) and p["id"] not in ids_mostrados and p not in novos_candidatos
+            ][:3]
         
         if novos_candidatos:
-            disponiveis = novos_candidatos[:3]
+            disponiveis = novos_candidatos
             memoria["ultimos_produtos"] = disponiveis
             memoria["assunto_ativo"] = "produto"
             memoria["produtos_pendentes_confirmacao"] = disponiveis
@@ -1351,6 +1659,9 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             memoria["historico_conversas"].append({"role": "assistant", "content": resposta})
             return {"resposta": resposta, "resultados": disponiveis, "acao": "MOSTRAR_PRODUTOS"}
         else:
+            tipo_ativo = (" e " if idioma == "pt" else " and ").join(
+                tipo if idioma == "pt" else traduzir_palavra(tipo).lower() for tipo in tipos
+            )
             if idioma == "pt":
                 resposta = f"Ja te mostrei todas as opcoes de {tipo_ativo} disponiveis no momento. Gostaria de ver outros tipos de roupas?"
             else:
@@ -1438,6 +1749,9 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
     # Verifica se o usuário está pedindo para efetuar a compra / ir ao caixa
     if is_confirmacao_compra(texto_baixo) and (produtos_memoria or memoria.get("produtos_mencionados")):
+        # "Vou levar" logo depois de ver outra peca: ela entra junto com o que ja tinha sido escolhido
+        if memoria["produtos_escolhidos"] and len(produtos_pendentes) == 1 and not is_pergunta_pagamento(texto_baixo):
+            registrar_produtos_escolhidos(produtos_pendentes)
         base_produtos = produtos_de_interesse(produtos_memoria)
         produtos_rota = produtos_por_secao(base_produtos)
         memoria["produtos_escolhidos"] = list(base_produtos)
@@ -1534,6 +1848,13 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         memoria["historico_conversas"].append({"role": "assistant", "content": resposta_texto})
         return {"resposta": resposta_texto, "resultados": [produto_mapa], "acao": "ABRIR_MAPA"}
 
+    if precisa_escolher_por_peca(produtos_pendentes) and (
+        is_confirmacao_lista(texto_baixo)
+        or (expressa_preferencia(texto_baixo) and "?" not in texto_baixo and not is_pedido_mapa(texto_baixo)
+            and all(obter_tipo_segmento([t]) for t in tokens_de_busca(texto_baixo)))
+    ):
+        return perguntar_qual_opcao(produtos_pendentes, idioma)
+
     if produtos_pendentes and is_confirmacao_lista(texto_baixo):
         registrar_produtos_escolhidos(produtos_pendentes)
         if is_pedido_mapa(texto_baixo):
@@ -1598,6 +1919,8 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
                 t for t in normalizar_texto(texto_baixo).replace(",", " ").replace("?", " ").split()
                 if len(t) > 2 and t not in {"mapa", "caminho", "onde", "fica", "como", "chegar", "mostrar", "mostra", "ver", "rotas", "rota"}
             ]
+            if em_ingles():
+                tokens_busca = tokens_de_busca(texto_baixo)
             # Usa selecionar_produtos_para_mapa para extrair do pool de mencionados
             produtos_do_mapa = selecionar_produtos_para_mapa(texto_baixo, mencionados)
             # Confirma se realmente houve algum match de token na busca de mapa
@@ -1612,7 +1935,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
         # 2. Se não encontrou correspondência na memória, faz a busca segmentada no banco de dados
         if not produtos_do_mapa:
-            palavras_busca = extrair_palavras_busca(texto_baixo)
+            palavras_busca = tokens_de_busca(texto_baixo) if em_ingles() else extrair_palavras_busca(texto_baixo)
             termos_excluir = {"mapa", "localizacao", "caminho", "onde", "fica", "ficar", "como", "chegar", "ir", "para", "sessao", "corredor", "ver", "mostra", "mostrar", "me", "rotas", "rota"}
             palavras_filtradas = [p for p in palavras_busca if p not in termos_excluir]
             
@@ -1621,7 +1944,8 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             resultados = busca_seg["produtos"] if (busca_seg and busca_seg.get("produtos")) else []
             if resultados:
                 disponiveis = [p for p in resultados if not p.get("_esgotado")]
-                produtos_do_mapa = disponiveis[:3]
+                # Uma parada por secao, para o trajeto passar por todas as pecas pedidas
+                produtos_do_mapa = produtos_por_secao(disponiveis)
 
         if produtos_do_mapa:
             memoria["ultimos_produtos"] = produtos_do_mapa
@@ -1646,14 +1970,20 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
     if is_pedido_por_occasiao(texto_baixo):
         return await responder_por_occasiao(pergunta, idioma)
 
-    analise = await classificar_intencao(pergunta, idioma)
+    tokens_citados = tokens_de_busca(texto_baixo)
+    if (
+        precisa_escolher_por_peca(produtos_pendentes) and expressa_preferencia(texto_baixo) and "?" not in texto_baixo
+        and obter_tipo_segmento(tokens_citados) and any(e_atributo(t) for t in tokens_citados)
+    ):
+        # "Gostei da camisa preta" sem camisa preta na tela: procura a peca citada
+        analise = {"intencao": "NOVA_BUSCA", "palavras_chave": tokens_citados}
+    else:
+        analise = await classificar_intencao(pergunta, idioma)
     intencao = analise.get("intencao", "OUTROS")
     palavras = analise.get("palavras_chave", [])
 
     if intencao == "ENCERRAR":
-        resposta_texto = texto_encerramento(idioma)
-        limpar_memoria()
-        return {"resposta": resposta_texto, "resultados": [], "acao": "ENCERRAR"}
+        return encerrar(idioma) if perguntou_se_quer_mais else perguntar_antes_de_encerrar(idioma)
 
     pedido_mapa_explicito = is_pedido_mapa(texto_baixo)
     intencao_mapa_valida = (
@@ -1673,7 +2003,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         # Verifica se o usuário citou algum dos produtos especificamente
         citou_produto_especifico = False
         if len(produtos_memoria) > 1:
-            palavras_req = [normalizar_texto(w.strip(".,?!")) for w in texto_baixo.split()]
+            palavras_req = palavras_da_frase(texto_baixo)
             for prod in produtos_memoria:
                 nome_partes = [normalizar_texto(p) for p in prod["nome"].lower().split()]
                 if any(p in palavras_req for p in nome_partes):
@@ -1701,11 +2031,11 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
     if intencao == "SOBRE_PRODUTO" and not produtos_memoria:
         intencao = "NOVA_BUSCA"
-        palavras = extrair_palavras_busca(texto_baixo)
+        palavras = tokens_de_busca(texto_baixo) if em_ingles() else extrair_palavras_busca(texto_baixo)
 
     # "e em cinza?" logo depois de ver casacos: e a mesma peca em outra cor, nao conversa casual
     if intencao in ("OUTROS", "SOBRE_PRODUTO") and memoria.get("tipo_ativo"):
-        tokens_frase = limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
+        tokens_frase = tokens_de_busca(texto_baixo)
         cores_citadas = [t for t in tokens_frase if t in CORES_CONHECIDAS]
         frase_curta = len(texto_baixo.split()) <= 5
         # Em SOBRE_PRODUTO so redireciona se a cor nao esta entre as pecas ja mostradas,
@@ -1733,18 +2063,20 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             texto_baixo = texto_busca_ativa
             palavras = palavras_ativas
 
-        # Context inheritance / Query expansion
-        tem_tipo = any(p.lower() in TIPOS_CONHECIDOS or (len(p) > 3 and p.lower().endswith("s") and p.lower()[:-1] in TIPOS_CONHECIDOS) for p in palavras)
-        if not tem_tipo and memoria.get("tipo_ativo"):
-            tipo_herdado = memoria["tipo_ativo"]
-            palavras.append(tipo_herdado)
-            texto_baixo = f"{texto_baixo} {tipo_herdado}"
-            pergunta = f"{pergunta} {tipo_herdado}"
-            print(f"[Contexto] Herdando tipo ativo: {tipo_herdado}. Nova pergunta: {pergunta}")
+        # A IA pode devolver "calça", "Calças" ou "pants": normaliza antes de comparar com os tipos
+        palavras = limpar_tokens_busca(" ".join(str(p) for p in palavras).split()) or palavras
+
+        # "quero preta" depois de ver camisas continua falando de camisas
+        herdados = tipos_herdados(palavras)
+        if herdados:
+            texto_baixo = " e ".join(f"{tipo} {texto_baixo}" for tipo in herdados)
+            pergunta = f"{pergunta} {' '.join(herdados)}"
+            palavras = palavras + herdados
+            print(f"[Contexto] Herdando tipo ativo: {herdados}. Nova pergunta: {pergunta}")
 
         busca_segmentada = buscar_produtos_por_segmentos(texto_baixo, palavras_validas=palavras)
         if busca_segmentada and busca_segmentada.get("produtos"):
-            disponiveis = busca_segmentada["produtos"][:3]
+            disponiveis = busca_segmentada["produtos"]
             memoria["ultimos_produtos"] = disponiveis
             memoria["assunto_ativo"] = "produto"
             memoria["produtos_pendentes_confirmacao"] = disponiveis
@@ -1778,7 +2110,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
                     f"ATENÇÃO: O(s) produto(s) '{nomes}' exist(e/m) no catálogo MAS ESTÁ(ÃO) ESGOTADO(S) (estoque = 0). "
                     f"Informe ao usuário de forma gentil que o produto está esgotado no momento e ofereça ajuda para encontrar outra opção."
                 )
-                todos_prods = list(memoria["produtos_mencionados"].values())
+                todos_prods = mencionados_para_ia()
                 resposta = await perguntar_llm(
                     pergunta,
                     contexto_produtos=contexto,
@@ -1802,7 +2134,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             contexto = "Produtos encontrados no banco de dados:\n" + "\n---\n".join(
                 [formatar_produto_para_contexto(p) for p in disponiveis[:3]]
             )
-            todos_prods = list(memoria["produtos_mencionados"].values())
+            todos_prods = mencionados_para_ia()
             if len(disponiveis[:3]) > 1:
                 resposta = montar_resposta_busca_natural(disponiveis[:3], idioma=idioma)
             else:
@@ -1824,7 +2156,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             return await responder_por_occasiao(pergunta, idioma)
 
         resposta_base = "Nenhum produto encontrado no banco de dados com esses termos. Informe ao usuario."
-        todos_prods = list(memoria["produtos_mencionados"].values())
+        todos_prods = mencionados_para_ia()
         resposta = await perguntar_llm(
             pergunta,
             contexto_produtos=resposta_base,
@@ -1837,8 +2169,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
 
     if intencao == "SOBRE_PRODUTO":
         produtos_relevantes = []
-        palavras_pergunta = [w.strip(".,?!") for w in texto_baixo.split()]
-        palavras_pergunta_norm = [normalizar_texto(p) for p in palavras_pergunta]
+        palavras_pergunta_norm = palavras_da_frase(texto_baixo)
         
         # 1. Busca primeiro nos produtos já mencionados na sessão
         for produto in memoria.get("produtos_mencionados", {}).values():
@@ -1850,7 +2181,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         # 2. Pergunta sobre o que já está na tela ("Gostei. Quais tamanhos tem?"): responde só sobre
         #    esses produtos. Buscar no banco com as palavras da frase trazia outras peças para a tela.
         tipos_citados = {
-            obter_tipo_segmento([t]) for t in limpar_tokens_busca(extrair_palavras_busca(texto_baixo))
+            obter_tipo_segmento([t]) for t in tokens_de_busca(texto_baixo)
         } - {None}
         cita_outra_peca = any(
             not any(token_match(texto_produto(p), tipo) for p in produtos_memoria) for tipo in tipos_citados
@@ -1888,7 +2219,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
             # Verifica se o usuário citou algum dos produtos especificamente
             citou_produto_especifico = False
             if len(produtos_memoria) > 1:
-                palavras_req = [normalizar_texto(w.strip(".,?!")) for w in texto_baixo.split()]
+                palavras_req = palavras_da_frase(texto_baixo)
                 for prod in produtos_memoria:
                     nome_partes = [normalizar_texto(p) for p in prod["nome"].lower().split()]
                     if any(p in palavras_req for p in nome_partes):
@@ -1925,7 +2256,7 @@ async def pipeline_processar(pergunta, idioma="pt", sessao_id=None):
         f"A loja tem produtos cadastrados destes tipos: {', '.join(tipos_do_catalogo())}. "
         "Nunca diga que a loja nao tem produtos; se fizer sentido, ofereca ajuda para encontrar um deles."
     )
-    todos_prods = list(memoria["produtos_mencionados"].values())
+    todos_prods = mencionados_para_ia()
     resposta = await perguntar_llm(
         pergunta,
         contexto_produtos=contexto,

@@ -24,7 +24,7 @@ def obter_whisper_local():
     return _local_whisper_model
 
 
-async def transcrever_audio(caminho_audio):
+async def transcrever_audio(caminho_audio, idioma="pt"):
     # Se temos a chave do Groq, usamos o Groq (sub-segundo, na nuvem)
     if GROQ_API_KEY:
         url = "https://api.groq.com/openai/v1/audio/transcriptions"
@@ -39,7 +39,7 @@ async def transcrever_audio(caminho_audio):
                     files = {"file": (os.path.basename(caminho_audio), f, "audio/webm")}
                     data = {
                         "model": "whisper-large-v3-turbo",
-                        "language": "pt"
+                        "language": idioma
                     }
 
                     response = await client.post(url, headers=headers, data=data, files=files, timeout=30.0)
@@ -63,7 +63,7 @@ async def transcrever_audio(caminho_audio):
             loop = asyncio.get_running_loop()
             result = await loop.run_in_executor(
                 None, 
-                lambda: model.transcribe(caminho_audio, language="pt", fp16=False)
+                lambda: model.transcribe(caminho_audio, language=idioma, fp16=False)
             )
             texto = result.get("text", "").strip()
             print("Texto STT (Whisper Local):", texto)

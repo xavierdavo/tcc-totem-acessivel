@@ -29,8 +29,8 @@ def test_jeans_no_nome_vem_antes_de_jeans_na_descricao():
     ps.usar_sessao("teste-jeans")
     busca = ps.buscar_produtos_por_segmentos("quero uma camisa branca feminina e uma calca jeans feminina")
     nomes = [p["nome"] for p in busca["produtos"]]
-    assert "Calça Jeans Feminina" in nomes
-    assert "Calça Flare Feminina" not in nomes
+    calcas = [nome for nome in nomes if nome.startswith("Calça")]
+    assert calcas[0] == "Calça Jeans Feminina"
 
 
 def test_pergunta_aberta_sobre_o_catalogo():

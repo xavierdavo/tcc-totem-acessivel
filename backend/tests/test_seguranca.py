@@ -114,7 +114,7 @@ def test_audio_de_entrada_apagado_mesmo_com_erro(monkeypatch, tmp_path):
 
     monkeypatch.setattr(query, "AUDIO_DIR", str(tmp_path))
 
-    async def stt_com_erro(caminho):
+    async def stt_com_erro(caminho, idioma="pt"):
         raise RuntimeError("falha no STT")
 
     monkeypatch.setattr(query, "transcrever_audio", stt_com_erro)
@@ -137,7 +137,7 @@ def test_falha_no_tts_nao_derruba_a_conversa(monkeypatch, tmp_path):
     monkeypatch.setattr(query, "AUDIO_DIR", str(tmp_path))
     monkeypatch.setattr(tts_service, "PASTA_AUDIO", str(tmp_path))
 
-    async def stt_ok(caminho):
+    async def stt_ok(caminho, idioma="pt"):
         return "quero uma camisa"
 
     async def save_com_erro(self, caminho, *args, **kwargs):

@@ -24,7 +24,7 @@ async def welcome_audio(idioma: str = "pt"):
         if idioma == "pt"
         else "Welcome to Kiosk. What would you like today?"
     )
-    arquivo_audio = await falar(resposta_texto)
+    arquivo_audio = await falar(resposta_texto, idioma)
     return {
         "resposta": resposta_texto,
         "audio": arquivo_audio
@@ -35,6 +35,7 @@ async def welcome_audio(idioma: str = "pt"):
 async def query_audio(
     audio: UploadFile = File(...),
     idioma: str = Form("pt"),
+    sem_fala: bool = Form(False),
     x_session_id: str | None = Header(default=None),
 ):
 
@@ -52,7 +53,8 @@ async def query_audio(
 
         # STT
         inicio_stt = time.time()
-        texto = await transcrever_audio(caminho)
+        # Sem voz no microfone nao ha o que transcrever (e o Whisper inventa frases no silencio)
+        texto = "" if sem_fala else await transcrever_audio(caminho, idioma)
         fim_stt = time.time()
 
         print("STT concluído:", round(fim_stt - inicio_stt, 2), "seg")
@@ -71,7 +73,7 @@ async def query_audio(
 
         # TTS
         inicio_tts = time.time()
-        arquivo_audio = await falar(resposta_texto)
+        arquivo_audio = await falar(resposta_texto, idioma)
         fim_tts = time.time()
 
         print("TTS concluído:", round(fim_tts - inicio_tts, 2), "seg")

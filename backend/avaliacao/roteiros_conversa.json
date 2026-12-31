@@ -92,7 +92,8 @@
     "titulo": "Despedida",
     "turnos": [
       {"fala": "quero óculos de sol", "acao_em": ["MOSTRAR_PRODUTOS"], "ids_algum": [28, 29]},
-      {"fala": "não, obrigado, tchau", "acao_em": ["ENCERRAR"]}
+      {"fala": "não, obrigado, tchau", "acao_em": ["NENHUM"], "resposta_algum": ["mais alguma coisa"]},
+      {"fala": "não, só isso", "acao_em": ["ENCERRAR"]}
     ]
   },
   {

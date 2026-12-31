@@ -27,7 +27,10 @@ def limpar_audios_antigos():
             pass
 
 
-async def falar(texto):
+VOZES = {"pt": "pt-BR-FranciscaNeural", "en": "en-US-JennyNeural"}
+
+
+async def falar(texto, idioma="pt"):
     texto = texto.replace("*", "")
     import re
     texto = re.sub(r'\bse[çc][aã]o\((?:ões|oês|oes)\)', 'seções', texto)
@@ -43,7 +46,7 @@ async def falar(texto):
 
     communicate = edge_tts.Communicate(
         text=texto,
-        voice="pt-BR-FranciscaNeural"
+        voice=VOZES.get(idioma, VOZES["pt"])
     )
 
     try:

@@ -1,0 +1,141 @@
+[  1/60] WER   0.0% |  3.05s | antonio_frase01.mp3
+        ref: quero uma camisa preta
+        stt: Quero uma camisa preta.
+[  2/60] WER   0.0% |  2.44s | antonio_frase02.mp3
+        ref: tem calça jeans feminina?
+        stt: Tem calça jeans feminina?
+[  3/60] WER   0.0% |  1.57s | antonio_frase03.mp3
+        ref: vocês vendem boné?
+        stt: Vocês vendem boné?
+[  4/60] WER  50.0% |  1.41s | antonio_frase04.mp3
+        ref: procuro um vestido vermelho pra festa
+        stt: Procure um vestido vermelho para a festa.
+[  5/60] WER   0.0% |  1.74s | antonio_frase05.mp3
+        ref: me mostra tênis masculino
+        stt: Me mostra tênis masculino.
+[  6/60] WER   0.0% |  1.28s | antonio_frase06.mp3
+        ref: queria um short pra academia
+        stt: Queria um short pra academia.
+[  7/60] WER   0.0% |  1.63s | antonio_frase07.mp3
+        ref: quanto custa essa camisa?
+        stt: Quanto custa essa camisa?
+[  8/60] WER  20.0% |  2.22s | antonio_frase08.mp3
+        ref: tem essa em tamanho M?
+        stt: Tem essa em tamanho n?
+[  9/60] WER   0.0% |  1.58s | antonio_frase09.mp3
+        ref: qual o preço da calça?
+        stt: Qual o preço da calça?
+[ 10/60] WER   0.0% |  1.72s | antonio_frase10.mp3
+        ref: ela é de algodão?
+        stt: Ela é de algodão?
+[ 11/60] WER   0.0% |  1.53s | antonio_frase11.mp3
+        ref: quais tamanhos tem desse tênis?
+        stt: Quais tamanhos tem desse tênis?
+[ 12/60] WER  25.0% |  1.81s | antonio_frase12.mp3
+        ref: tem em outra cor?
+        stt: Tem outra cor?
+[ 13/60] WER   0.0% |  1.41s | antonio_frase13.mp3
+        ref: onde fica?
+        stt: Onde fica?
+[ 14/60] WER   0.0% |  2.00s | antonio_frase14.mp3
+        ref: me mostra o mapa
+        stt: Me mostra o mapa.
+[ 15/60] WER   0.0% |  1.20s | antonio_frase15.mp3
+        ref: como eu chego lá?
+        stt: Como eu chego lá?
+[ 16/60] WER   0.0% |  1.53s | antonio_frase16.mp3
+        ref: qual o corredor da camisa?
+        stt: Qual o corredor da camisa?
+[ 17/60] WER  16.7% |  0.93s | antonio_frase17.mp3
+        ref: onde é que tá a calça?
+        stt: Onde é que está a calça?
+[ 18/60] WER  25.0% |  1.62s | antonio_frase18.mp3
+        ref: eu quero o mapa
+        stt: Eu quero um mapa.
+[ 19/60] WER   0.0% |  1.21s | antonio_frase19.mp3
+        ref: tchau
+        stt: Tchau!
+[ 20/60] WER   0.0% |  0.79s | antonio_frase20.mp3
+        ref: obrigado era só isso
+        stt: Obrigado, era só isso.
+[ 21/60] WER   0.0% |  1.06s | antonio_frase21.mp3
+        ref: valeu tchau
+        stt: Valeu, tchau!
+[ 22/60] WER   0.0% |  1.09s | antonio_frase22.mp3
+        ref: não obrigado
+        stt: Não obrigado.
+[ 23/60] WER   0.0% |  0.91s | antonio_frase23.mp3
+        ref: pode encerrar
+        stt: Pode encerrar.
+[ 24/60] WER   0.0% |  1.20s | antonio_frase24.mp3
+        ref: até logo
+        stt: Até logo!
+[ 25/60] WER  25.0% |  1.18s | antonio_frase25.mp3
+        ref: posso pagar no pix?
+        stt: Posso pagar no PITS?
+[ 26/60] WER   0.0% |  1.01s | antonio_frase26.mp3
+        ref: parcela no cartão?
+        stt: Parcela no cartão?
+[ 27/60] WER   0.0% |  5.10s | antonio_frase27.mp3
+        ref: qual o horário da loja?
+        stt: Qual o horário da loja?
+[ 28/60] WER   0.0% |  2.85s | antonio_frase28.mp3
+        ref: oi tudo bem?
+        stt: Oi, tudo bem?
+[ 29/60] WER   0.0% |  4.62s | antonio_frase29.mp3
+        ref: que horas são?
+        stt: Que horas são?
+[ 30/60] WER   0.0% |  2.56s | antonio_frase30.mp3
+        ref: vai chover hoje?
+        stt: Vai chover hoje?
+[ 31/60] WER  25.0% |  1.52s | thalita_frase01.mp3
+        ref: quero uma camisa preta
+        stt: Quer uma camisa preta.
+[ 32/60] WER   0.0% |  2.07s | thalita_frase02.mp3
+        ref: tem calça jeans feminina?
+        stt: Tem calça jeans feminina?
+[ 33/60] WER   0.0% |  1.63s | thalita_frase03.mp3
+        ref: vocês vendem boné?
+        stt: Vocês vendem boné?
+[ 34/60] WER  50.0% |  2.56s | thalita_frase04.mp3
+        ref: procuro um vestido vermelho pra festa
+        stt: Procura um vestido vermelho para a festa.
+[ 35/60] WER   0.0% |  1.70s | thalita_frase05.mp3
+        ref: me mostra tênis masculino
+        stt: Me mostra tênis masculino.
+[ 36/60] WER  40.0% |  2.02s | thalita_frase06.mp3
+        ref: queria um short pra academia
+        stt: Queria um short para a academia.
+[ 37/60] WER   0.0% |  6.08s | thalita_frase07.mp3
+        ref: quanto custa essa camisa?
+        stt: Quanto custa essa camisa?
+[ 38/60] WER   0.0% |  2.43s | thalita_frase08.mp3
+        ref: tem essa em tamanho M?
+        stt: Tem essa em tamanho M?
+[ 39/60] WER   0.0% |  5.99s | thalita_frase09.mp3
+        ref: qual o preço da calça?
+        stt: Qual o preço da calça?
+[ 40/60] WER   0.0% |  2.12s | thalita_frase10.mp3
+        ref: ela é de algodão?
+        stt: Ela é de algodão?
+[ 41/60] WER   0.0% |  2.08s | thalita_frase11.mp3
+        ref: quais tamanhos tem desse tênis?
+        stt: Quais tamanhos tem desse tênis?
+[ 42/60] WER  25.0% |  1.23s | thalita_frase12.mp3
+        ref: tem em outra cor?
+        stt: Tem outra cor?
+[ 43/60] WER   0.0% |  2.50s | thalita_frase13.mp3
+        ref: onde fica?
+        stt: Onde fica?
+[ 44/60] WER   0.0% |  2.09s | thalita_frase14.mp3
+        ref: me mostra o mapa
+        stt: Me mostra o mapa.
+[ 45/60] WER   0.0% |  1.16s | thalita_frase15.mp3
+        ref: como eu chego lá?
+        stt: Como eu chego lá?
+[ 46/60] WER   0.0% |  0.82s | thalita_frase16.mp3
+        ref: qual o corredor da camisa?
+        stt: Qual o corredor da camisa?
+[ 47/60] WER   0.0% |  1.09s | thalita_frase17.mp3
+        ref: onde é que tá a calça?
+        stt: Onde é que tá a calça?
