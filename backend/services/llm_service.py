@@ -80,6 +80,8 @@ REGRAS OBRIGATÓRIAS PARA palavras_chave:
 - NUNCA inclua palavras de pessoa/relacionamento como "namorada", "namorado", "esposa", "marido", "mãe", "pai", "filho", "amiga", "amigo", "prima", "tia" ou pronomes possessivos. Extraia APENAS o produto em si.
 - NUNCA inclua palavras de ocasião, feriados, comemorações ou propósitos gerais (como "aniversario", "festa", "casamento", "trabalho", "academia", "presente", "noite"). Extraia apenas o produto físico em si.
 - Se o usuário estiver fazendo uma afirmação de agrado ou gosto sobre um produto anterior (ex: "gostei do vestido", "achei massa a calça") mas em seguida perguntar sobre outro produto (ex: "você tem cinto?", "tem camiseta?"), NÃO extraia a palavra-chave do produto anterior (ex: "vestido", "calça"). Extraia APENAS o produto novo que está sendo ativamente buscado (ex: "cinto", "camiseta").
+- As palavras-chave são SEMPRE em português, mesmo quando o usuário fala em inglês: traduza peças e cores ("shirt" -> "camisa", "pants" -> "calca", "black" -> "preto").
+- Exemplo: "do you have black pants?" -> {"intencao": "NOVA_BUSCA", "palavras_chave": ["calca", "preto"]}
 - Exemplo: "vestido pra minha namorada" -> {"intencao": "NOVA_BUSCA", "palavras_chave": ["vestido"]}
 - Exemplo: "duas camisas para treinar" -> {"intencao": "NOVA_BUSCA", "palavras_chave": ["camisa", "treino"]}
 - Exemplo: "calças azuis" -> {"intencao": "NOVA_BUSCA", "palavras_chave": ["calca", "azul"]}
@@ -123,11 +125,11 @@ REGRAS DE INTENÇÃO:
         texto = pergunta.lower()
         
         # Se for encerramento
-        if any(term in texto for term in ["tchau", "obrigado", "obrigada", "valeu", "encerrar", "ate logo"]):
+        if any(term in texto for term in ["tchau", "obrigado", "obrigada", "valeu", "encerrar", "ate logo", "bye", "thank"]):
             return {"intencao": "ENCERRAR", "palavras_chave": [], "fonte": "regras"}
             
         # Se for pedido de mapa ou localização
-        if any(term in texto for term in ["mapa", "onde fica", "onde e", "caminho", "corredor", "localizacao"]):
+        if any(term in texto for term in ["mapa", "onde fica", "onde e", "caminho", "corredor", "localizacao", "where", "the map"]):
             return {"intencao": "IR_PARA_MAPA", "palavras_chave": [], "fonte": "regras"}
             
         # Extrai palavras e remove stopwords para busca
@@ -215,7 +217,10 @@ REGRAS OBRIGATÓRIAS:
         print("Erro no perguntar_llm:", e)
         # Fallback local conversacional inteligente
         texto = pergunta.lower()
-        
+
+        if idioma != "pt" and not todos_produtos:
+            return "I'm here to help. What are you looking for today?"
+
         # 1. Se for conversa casual, dúvida geral ou saudação
         if (contexto_produtos and "Conversa casual" in contexto_produtos) or any(w in texto for w in ["ola", "oi", "bom dia", "boa tarde", "boa noite"]):
             if "boa noite" in texto:
@@ -246,7 +251,7 @@ REGRAS OBRIGATÓRIAS:
                     res += "O que achou?"
                     return res
                 else:
-                    res = f"I found the {nome} for ${preco:.2f}. "
+                    res = f"I found the {nome} for R$ {preco:.2f}. "
                     if cor:
                         res += f"We have it in {cor}. "
                     res += "What do you think?"

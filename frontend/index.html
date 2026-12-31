@@ -258,11 +258,11 @@
 </head>
 
 <body class="antialiased">
-    <button id="contrast-toggle" type="button" onclick="toggleDarkMode()" aria-label="Alternar modo claro/escuro"
+    <button id="contrast-toggle" type="button" onclick="toggleDarkMode()" aria-label="Alternar modo claro/escuro" data-i18n-aria="contrast_label"
         class="fixed right-4 top-24 md:top-36 z-[60] w-12 h-12 md:w-14 md:h-14 rounded-xl bg-black border-2 border-yellow-400 text-yellow-400 flex items-center justify-center hover:bg-zinc-900 transition-colors">
         <span id="contrast-icon" class="material-symbols-outlined text-2xl md:text-3xl">light_mode</span>
     </button>
-    <button id="admin-toggle" type="button" onclick="navigateToAdmin()" aria-label="Abrir painel administrativo"
+    <button id="admin-toggle" type="button" onclick="navigateToAdmin()" aria-label="Abrir painel administrativo" data-i18n-aria="admin_label"
         class="fixed left-4 top-24 md:top-36 z-[60] px-4 h-12 md:h-14 rounded-xl bg-black border-2 border-zinc-700 text-white flex items-center justify-center gap-2 hover:border-yellow-400 hover:text-yellow-400 transition-colors">
         <span class="material-symbols-outlined text-xl md:text-2xl">tune</span>
         <span class="font-lexend font-bold text-sm md:text-base uppercase tracking-wide">Admin</span>
@@ -318,15 +318,14 @@
                     <div id="header-mic-indicator" class="w-3 h-3 md:w-4 md:h-4 bg-yellow-400 rounded-full shrink-0">
                     </div>
                     <span id="header-status"
-                        class="font-lexend font-bold text-xs md:text-lg text-yellow-400 uppercase tracking-widest"
-                        data-i18n="listening">Pronto</span>
+                        class="font-lexend font-bold text-xs md:text-lg text-yellow-400 uppercase tracking-widest">Pronto</span>
                 </div>
                 <button id="btn-pausar" onclick="togglePausarSessao()"
                     class="bg-yellow-400 text-black font-bold px-4 py-2 rounded-lg hover:bg-yellow-300 transition-colors text-sm md:text-base border border-yellow-300 shadow-md flex items-center gap-2">
                     <span class="material-symbols-outlined text-lg">pause</span>
                     <span id="btn-pausar-text">Pausar</span>
                 </button>
-                <button onclick="voltarDoChat()"
+                <button onclick="pedirEncerramento()"
                     class="bg-red-600 text-white font-bold px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm md:text-base border border-red-500 shadow-md"
                     data-i18n="end_session_btn">Encerrar</button>
             </div>
@@ -336,17 +335,17 @@
             <div id="selected-products-panel" class="hidden w-full max-w-4xl mx-auto mb-6 bg-zinc-900/95 border-2 border-yellow-400/60 rounded-2xl p-4 md:p-5">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                        <p class="text-yellow-400 text-xs uppercase font-bold tracking-[0.2em]">Lista de Interesse</p>
+                        <p class="text-yellow-400 text-xs uppercase font-bold tracking-[0.2em]" data-i18n="list_title">Lista de Interesse</p>
                         <p id="selected-products-summary" class="text-white font-lexend font-bold text-lg md:text-2xl mt-1">0 produtos selecionados</p>
                         <div id="selected-products-chips" class="flex flex-wrap gap-2 mt-3"></div>
                     </div>
                     <div class="flex flex-col gap-2 md:w-[260px] shrink-0">
                         <button id="selected-products-map-btn" type="button" onclick="abrirMapaDaListaSelecionada()"
-                            class="w-full bg-yellow-400 text-black font-lexend font-bold text-sm md:text-base px-4 py-3 rounded-xl border-2 border-yellow-300 hover:bg-yellow-300 transition-colors">
+                            class="w-full bg-yellow-400 text-black font-lexend font-bold text-sm md:text-base px-4 py-3 rounded-xl border-2 border-yellow-300 hover:bg-yellow-300 transition-colors" data-i18n="list_map_btn">
                             Abrir mapa da lista
                         </button>
                         <button id="selected-products-clear-btn" type="button" onclick="limparListaSelecionada()"
-                            class="w-full bg-zinc-800 text-white font-bold text-sm md:text-base px-4 py-3 rounded-xl border-2 border-zinc-700 hover:bg-zinc-700 transition-colors">
+                            class="w-full bg-zinc-800 text-white font-bold text-sm md:text-base px-4 py-3 rounded-xl border-2 border-zinc-700 hover:bg-zinc-700 transition-colors" data-i18n="list_clear_btn">
                             Limpar lista
                         </button>
                     </div>
@@ -357,14 +356,28 @@
                 <!-- Messages will be injected here dynamically -->
             </div>
         </main>
+        <!-- Aviso de fechamento: fica acima da navegação para o mapa continuar visível -->
+        <div id="aviso-encerramento"
+            class="hidden fixed left-0 bottom-24 md:bottom-32 w-full z-40 bg-zinc-900 border-t-2 border-yellow-400 px-4 md:px-12 py-4 flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-white font-bold text-base md:text-2xl text-center md:text-left">
+                <span id="aviso-encerramento-texto" role="status"></span>
+                <span class="text-yellow-400" aria-hidden="true"><span id="aviso-encerramento-segundos"></span>s</span>
+            </p>
+            <div class="flex gap-3 shrink-0">
+                <button type="button" onclick="continuarSessao()" data-i18n="keep_going_btn"
+                    class="bg-yellow-400 text-black font-lexend font-bold text-base md:text-xl px-6 py-4 rounded-xl border-2 border-yellow-300 hover:bg-yellow-300 transition-colors">Continuar</button>
+                <button type="button" onclick="finalizarEncerramento()" data-i18n="close_now_btn"
+                    class="bg-zinc-800 text-white font-lexend font-bold text-base md:text-xl px-6 py-4 rounded-xl border-2 border-zinc-700 hover:bg-zinc-700 transition-colors">Encerrar agora</button>
+            </div>
+        </div>
         <nav
             class="fixed bottom-0 left-0 w-full flex justify-around items-center px-2 md:px-10 h-24 md:h-32 border-t-2 border-zinc-800 bg-black gap-2">
-            <button onclick="voltarDoChat()"
+            <button onclick="pedirEncerramento()"
                 class="flex flex-col items-center justify-center text-white border-2 border-zinc-700 rounded-xl flex-1 md:max-w-[200px] h-16 md:h-20 hover:bg-zinc-800 transition-colors">
                 <span class="material-symbols-outlined text-xl md:text-3xl">arrow_back</span>
                 <span class="text-xs md:text-sm font-bold" data-i18n="back_btn">Voltar</span>
             </button>
-            <button onclick="voltarDoChat()"
+            <button onclick="pedirEncerramento()"
                 class="flex flex-col items-center justify-center text-white border-2 border-zinc-700 rounded-xl flex-1 md:max-w-[200px] h-16 md:h-20 hover:bg-zinc-800 transition-colors">
                 <span class="material-symbols-outlined text-xl md:text-3xl">home</span>
                 <span class="text-xs md:text-sm font-bold" data-i18n="home_btn">Início</span>
@@ -401,7 +414,7 @@
             </div>
             <div class="w-full md:w-1/2 flex flex-col justify-center gap-4 md:gap-8">
                 <div>
-                    <p class="text-zinc-400 uppercase font-bold text-xs md:text-sm tracking-widest mb-1 md:mb-2"
+                    <p id="product-category" class="text-zinc-400 uppercase font-bold text-xs md:text-sm tracking-widest mb-1 md:mb-2"
                         data-i18n="basic_foods">Alimentos Básicos</p>
                     <h1 id="product-name"
                         class="font-lexend font-bold text-3xl md:text-5xl leading-tight text-white mb-1 md:mb-2"
@@ -476,8 +489,8 @@
                             <div>
                                 <p class="text-zinc-400 text-xs md:text-sm uppercase font-bold tracking-wider"
                                     data-i18n="your_route">Sua Rota</p>
-                                <p class="text-white font-bold text-base md:text-xl mt-1">Entrada
-                                    -> Sessão <span id="route-desc-corredor">3 - Calçados</span></p>
+                                <p class="text-white font-bold text-base md:text-xl mt-1"><span data-i18n="entrance_label">Entrada</span>
+                                    -> <span data-i18n="aisle_prefix">Sessão</span> <span id="route-desc-corredor">3 - Calçados</span></p>
                             </div>
                         </div>
                         <div class="flex items-center gap-4">
@@ -502,7 +515,7 @@
 
                         <!-- Provadores -->
                         <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                        <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle" data-i18n="fitting_rooms">PROVADORES</text>
+                        <text x="100" y="68" fill="#888" font-size="14" font-family="sans-serif" font-weight="bold" text-anchor="middle" data-i18n="fitting_rooms">PROVADORES</text>
 
                         <!-- Caixas -->
                         <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444"
@@ -833,14 +846,14 @@
     <!-- Lightbox Modal -->
     <div id="image-lightbox" class="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md hidden flex-col items-center justify-center p-4">
         <!-- Close Button -->
-        <button onclick="closeLightbox()" class="absolute top-6 right-6 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900 border-2 border-zinc-800 rounded-full flex items-center justify-center">
+        <button onclick="closeLightbox()" aria-label="Fechar imagem" data-i18n-aria="lightbox_close" class="absolute top-6 right-6 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900 border-2 border-zinc-800 rounded-full flex items-center justify-center">
             <span class="material-symbols-outlined text-4xl">close</span>
         </button>
 
         <!-- Slide Area -->
         <div class="relative w-full max-w-4xl max-h-[70vh] flex items-center justify-center">
             <!-- Left Arrow -->
-            <button id="lightbox-prev" onclick="prevLightboxImage()" class="absolute left-4 z-10 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900/80 border-2 border-zinc-800 rounded-full flex items-center justify-center">
+            <button id="lightbox-prev" onclick="prevLightboxImage()" aria-label="Imagem anterior" data-i18n-aria="lightbox_prev" class="absolute left-4 z-10 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900/80 border-2 border-zinc-800 rounded-full flex items-center justify-center">
                 <span class="material-symbols-outlined text-4xl font-black">arrow_back_ios_new</span>
             </button>
 
@@ -848,7 +861,7 @@
             <img id="lightbox-img" class="max-w-full max-h-[70vh] object-contain rounded-2xl shadow-2xl transition-all duration-300 ease-out transform scale-95 opacity-0" src="" alt="Imagem Zoom">
 
             <!-- Right Arrow -->
-            <button id="lightbox-next" onclick="nextLightboxImage()" class="absolute right-4 z-10 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900/80 border-2 border-zinc-800 rounded-full flex items-center justify-center">
+            <button id="lightbox-next" onclick="nextLightboxImage()" aria-label="Próxima imagem" data-i18n-aria="lightbox_next" class="absolute right-4 z-10 text-white hover:text-yellow-400 transition-colors focus:outline-none w-14 h-14 bg-zinc-900/80 border-2 border-zinc-800 rounded-full flex items-center justify-center">
                 <span class="material-symbols-outlined text-4xl font-black">arrow_forward_ios</span>
             </button>
         </div>
@@ -894,7 +907,39 @@
                 cancel_btn: "Cancelar",
                 offer: "Oferta",
                 end_session_btn: "Encerrar",
-                fitting_rooms: "PROVADORES"
+                fitting_rooms: "PROVADORES",
+                list_title: "Lista de Interesse",
+                list_map_btn: "Abrir mapa da lista",
+                list_clear_btn: "Limpar lista",
+                list_one: "1 produto selecionado",
+                list_many: "{n} produtos selecionados",
+                keep_going_btn: "Continuar",
+                close_now_btn: "Encerrar agora",
+                closing_question: "Deseja mais alguma coisa? Esta tela fecha em",
+                entrance_label: "Entrada",
+                pause_btn: "Pausar",
+                resume_btn: "Retomar",
+                contrast_label: "Alternar modo claro/escuro",
+                admin_label: "Abrir painel administrativo",
+                lightbox_close: "Fechar imagem",
+                lightbox_prev: "Imagem anterior",
+                lightbox_next: "Próxima imagem",
+                lightbox_index: "{i} de {n}",
+                product: "Produto",
+                view_product: "Ver produto {nome}",
+                in_stock: "{n} em estoque",
+                route_to_product: "Caminho para o Produto",
+                color_available: "Disponível na cor: {cor}",
+                find_in: "Encontre este produto facilmente na sessão",
+                status_ready: "Pronto",
+                status_stopped: "Parado",
+                status_listening: "Ouvindo",
+                status_speaking: "Falando",
+                status_thinking: "Pensando",
+                status_paused: "Pausado",
+                status_resuming: "Voltando",
+                status_mic_error: "Erro no microfone",
+                status_error: "Erro"
             },
             en: {
                 start_btn: "START",
@@ -926,11 +971,79 @@
                 cancel_btn: "Cancel",
                 offer: "Sale",
                 end_session_btn: "End Session",
-                fitting_rooms: "FITTING ROOMS"
+                fitting_rooms: "FITTING ROOMS",
+                list_title: "Your List",
+                list_map_btn: "Open list map",
+                list_clear_btn: "Clear list",
+                list_one: "1 product selected",
+                list_many: "{n} products selected",
+                keep_going_btn: "Keep going",
+                close_now_btn: "End now",
+                closing_question: "Do you need anything else? This screen closes in",
+                entrance_label: "Entrance",
+                pause_btn: "Pause",
+                resume_btn: "Resume",
+                contrast_label: "Toggle light/dark mode",
+                admin_label: "Open admin panel",
+                lightbox_close: "Close image",
+                lightbox_prev: "Previous image",
+                lightbox_next: "Next image",
+                lightbox_index: "{i} of {n}",
+                product: "Product",
+                view_product: "View product {nome}",
+                in_stock: "{n} in stock",
+                route_to_product: "Route to the Product",
+                color_available: "Available in color: {cor}",
+                find_in: "Easily find this product in section",
+                status_ready: "Ready",
+                status_stopped: "Stopped",
+                status_listening: "Listening",
+                status_speaking: "Speaking",
+                status_thinking: "Thinking",
+                status_paused: "Paused",
+                status_resuming: "Resuming",
+                status_mic_error: "Microphone error",
+                status_error: "Error"
             }
         };
 
         let currentLang = 'pt';
+
+        function t(key, valores = {}, lang = currentLang) {
+            const texto = translations[lang]?.[key] ?? translations.pt[key] ?? key;
+            return texto.replace(/\{(\w+)\}/g, (_, nome) => valores[nome] ?? "");
+        }
+
+        // Produtos ficam cadastrados em português; em inglês o backend manda também nome_en, cor_en etc.
+        function campoProduto(produto, campo) {
+            return (currentLang === 'en' && produto?.[`${campo}_en`]) || produto?.[campo] || "";
+        }
+
+        const SECOES_EN = {
+            "Acessórios": "Accessories", "Bermudas": "Shorts", "Calçados": "Footwear", "Calças": "Pants",
+            "Camisas": "Shirts", "Casacos": "Coats", "Saias e Vestidos": "Skirts and Dresses",
+            "Provadores": "Fitting Rooms", "Caixas": "Checkouts"
+        };
+
+        function rotuloSecao(label, lang = currentLang) {
+            return (lang === 'en' && SECOES_EN[label]) || label;
+        }
+
+        function formatarPreco(valor) {
+            const preco = Number(valor || 0).toFixed(2);
+            return `R$ ${currentLang === 'pt' ? preco.replace('.', ',') : preco}`;
+        }
+
+        // Status do cabeçalho: guarda a chave para trocar de idioma sem perder o estado
+        let statusAtual = 'ready';
+
+        function setStatus(status) {
+            statusAtual = status;
+            const statusEl = document.getElementById("header-status");
+            if (statusEl) statusEl.innerText = t(`status_${status}`);
+        }
+
+        let produtoNaTela = null;
         let previousScreenId = 'screen1';
         let currentScreenId = 'screen1';
         let windowResults = [];
@@ -973,10 +1086,14 @@
 
         function enhanceButtonLabels() {
             document.querySelectorAll("button").forEach(button => {
-                if (!button.getAttribute("aria-label")) {
-                    const label = button.textContent.replace(/\s+/g, " ").trim();
-                    if (label) button.setAttribute("aria-label", label);
-                }
+                // Rótulos gerados aqui são refeitos a cada chamada (idioma, pausar/retomar)
+                if (button.getAttribute("aria-label") && !button.hasAttribute("data-auto-label")) return;
+                const copia = button.cloneNode(true);
+                copia.querySelectorAll(".material-symbols-outlined").forEach(icone => icone.remove());
+                const label = copia.textContent.replace(/\s+/g, " ").trim();
+                if (!label) return;
+                button.setAttribute("aria-label", label);
+                button.setAttribute("data-auto-label", "");
             });
         }
 
@@ -1004,6 +1121,7 @@
 
         function setLanguage(lang, navigate = true) {
             currentLang = lang;
+            document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 
             // Atualiza os textos
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -1012,6 +1130,17 @@
                     el.innerHTML = translations[lang][key];
                 }
             });
+
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+                el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+            });
+            document.getElementById("btn-pausar-text").textContent = t(sessaoPausada ? 'resume_btn' : 'pause_btn');
+            setStatus(statusAtual);
+            atualizarPainelListaSelecionada();
+            applyStoreLayout();
+            if (produtoNaTela) loadProductData(produtoNaTela);
+            if (countdownInterval) mostrarTextoAvisoEncerramento();
+            enhanceButtonLabels();
 
             // Atualiza a borda amarela do botão selecionado
             const ptBtn = document.getElementById('btn-lang-pt');
@@ -1752,11 +1881,11 @@
             }
 
             panel.classList.remove('hidden');
-            summary.textContent = total === 1 ? "1 produto selecionado" : `${total} produtos selecionados`;
+            summary.textContent = total === 1 ? t('list_one') : t('list_many', { n: total });
             chips.innerHTML = selectedProducts.map(produto => `
                 <button type="button" onclick="toggleProdutoSelecionadoPorChave('${obterChaveProduto(produto).replace(/'/g, "\\'")}')"
                     class="inline-flex items-center gap-2 bg-black/60 border border-zinc-700 text-white rounded-full px-3 py-2 text-sm hover:border-yellow-400 transition-colors">
-                    <span>${produto.nome}</span>
+                    <span>${escapeHtml(campoProduto(produto, "nome"))}</span>
                     <span class="text-yellow-400 font-bold">x</span>
                 </button>
             `).join("");
@@ -2026,7 +2155,7 @@
                 if (!porSecao.has(sectionNumber)) {
                     porSecao.set(sectionNumber, { sectionNumber, section: getProductSection(product), nomes: [] });
                 }
-                const nome = product.nome;
+                const nome = campoProduto(product, 'nome');
                 const parada = porSecao.get(sectionNumber);
                 if (nome && sectionNumber <= 7 && !parada.nomes.includes(nome)) parada.nomes.push(nome);
             });
@@ -2060,7 +2189,7 @@
         }
 
         // Marcador "VOCÊ": na entrada ou sobre o último destino, com o texto em um espaço livre do mapa
-        function buildUserMarkerSvg(originId) {
+        function buildUserMarkerSvg(originId, lang = currentLang) {
             const { pin } = getMapLocation(originId);
             let label = { x: pin.x, y: pin.y - 25, anchor: "middle" };
             if (originId === 0) label = { x: pin.x + 20, y: pin.y + 5, anchor: "start" };
@@ -2070,7 +2199,7 @@
             else if (originId === 9) label = { x: pin.x, y: pin.y - 26, anchor: "middle" };
             return `
                 <circle cx="${pin.x}" cy="${pin.y}" r="12" fill="#3b82f6" class="animate-pulse" />
-                <text x="${label.x}" y="${label.y}" fill="#3b82f6" font-size="14" font-weight="bold" text-anchor="${label.anchor}">VOCÊ</text>`;
+                <text x="${label.x}" y="${label.y}" fill="#3b82f6" font-size="14" font-weight="bold" text-anchor="${label.anchor}">${t('you', {}, lang)}</text>`;
         }
 
         function buildMultilineLabel(label, x, maxWordsPerLine = 2) {
@@ -2114,9 +2243,9 @@
                     labelNode.setAttribute("y", layout.label.y);
                     labelNode.setAttribute("text-anchor", layout.label.anchor);
                     if (layout.label.multiline) {
-                        labelNode.innerHTML = buildMultilineLabel(STORE_SECTIONS[Number(num)].label, layout.label.x);
+                        labelNode.innerHTML = buildMultilineLabel(rotuloSecao(STORE_SECTIONS[Number(num)].label), layout.label.x);
                     } else {
-                        labelNode.textContent = STORE_SECTIONS[Number(num)].label;
+                        labelNode.textContent = rotuloSecao(STORE_SECTIONS[Number(num)].label);
                     }
                 });
         }
@@ -2164,6 +2293,7 @@
         // ====== INTEGRAÇÃO DE PRODUTO ======
         function loadProductData(data) {
             if (!data) return;
+            produtoNaTela = data;
             const produtoAtual = formatarProdutoParaAtendente(data);
             if (produtoAtual) {
                 mesclarProdutosNotificacao([produtoAtual]);
@@ -2171,42 +2301,40 @@
 
             // data.nome, data.preco, data.corredor, data.descricao, data.imagem (se houver)
             if (data.nome) {
-                const nomeSemCor = getNomeSemCor(data.nome, data.cor);
-                const nomeExibir = nomeSemCor || data.nome;
+                const cor = campoProduto(data, 'cor');
+                const nomeExibir = getNomeSemCor(campoProduto(data, 'nome'), cor) || campoProduto(data, 'nome');
                 document.getElementById('product-name').textContent = nomeExibir;
                 document.getElementById('map-product-name').textContent = nomeExibir;
                 document.getElementById('header-product-name').textContent = nomeExibir;
                 // Exibe a cor separada
                 const colorEl = document.getElementById('product-color');
                 if (colorEl) {
-                    colorEl.textContent = data.cor
-                        ? (currentLang === 'pt' ? `Disponível na cor: ${data.cor}` : `Available in color: ${data.cor}`)
-                        : '';
+                    colorEl.textContent = cor ? t('color_available', { cor }) : '';
                 }
             }
             if (data.preco !== undefined) {
-                document.getElementById('product-price').textContent = 'R$ ' + Number(data.preco).toFixed(2).replace('.', ',');
+                document.getElementById('product-price').textContent = formatarPreco(data.preco);
             }
             if (data.corredor) {
                 const section = getProductSection(data);
-                document.getElementById('header-map-aisle').textContent = `${section.number} - ${section.label}`;
+                const rotulo = rotuloSecao(section.label);
+                document.getElementById('product-category').textContent = rotulo;
+                document.getElementById('header-map-aisle').textContent = `${section.number} - ${rotulo}`;
                 document.getElementById('map-pin-number').textContent = section.number;
-                document.getElementById('route-desc-corredor').textContent = `${section.number} - ${section.label}`;
+                document.getElementById('route-desc-corredor').textContent = `${section.number} - ${rotulo}`;
                 updateStoreMap(section.number);
             }
             if (data.descricao && data.corredor) {
-                const prefix = currentLang === 'pt' ? "Encontre este produto facilmente no" : "Easily find this product in";
-                const aisleStr = currentLang === 'pt' ? "sessão" : "section";
                 const section = getProductSection(data);
                 const descriptionEl = document.getElementById('product-description');
                 descriptionEl.textContent = "";
-                descriptionEl.append(document.createTextNode(data.descricao));
+                descriptionEl.append(document.createTextNode(campoProduto(data, 'descricao')));
                 descriptionEl.append(document.createElement("br"));
                 descriptionEl.append(document.createElement("br"));
-                descriptionEl.append(document.createTextNode(`${prefix} `));
+                descriptionEl.append(document.createTextNode(`${t('find_in')} `));
                 const aisleEl = document.createElement("b");
                 aisleEl.className = "text-white font-bold text-lg md:text-xl";
-                aisleEl.textContent = `${aisleStr} ${section.number} - ${section.label}`;
+                aisleEl.textContent = `${section.number} - ${rotuloSecao(section.label)}`;
                 descriptionEl.append(aisleEl);
                 descriptionEl.append(document.createTextNode("."));
             }
@@ -2249,6 +2377,12 @@
         let audioSourceGlobal = null;
         let recorderAtual = null;
         const SILENCE_TIMEOUT_MS = 3000;
+        // Enquanto a pessoa ainda não falou, espera mais: ela pode estar pensando ou olhando o mapa
+        const ESPERA_FALA_MS = 8000;
+        const ESPERA_FALA_COM_MAPA_MS = 20000;
+        const VOLUME_FALA = 0.02;
+        const VOLUME_SILENCIO = 0.01;
+        let olhandoMapa = false;
         const WELCOME_MESSAGES = {
             pt: "Bem-vindo ao Kiosk. O que deseja para hoje?",
             en: "Welcome to Kiosk. What would you like today?"
@@ -2334,7 +2468,7 @@
             return `
                 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="sans-serif">
                     <rect x="0" y="0" width="1000" height="600" fill="#111111" />
-                    ${svgTrajetoConteudo(trajeto, false)}
+                    ${svgTrajetoConteudo(trajeto, false, 'pt') /* o atendente recebe sempre em português */}
                 </svg>
             `;
         }
@@ -2428,23 +2562,36 @@
                     // Pré-computa a lista de imagens para o Lightbox
                     const lightboxItems = results.map(r => ({
                         src: getProductMainImage(r),
-                        title: r.nome || "Produto",
-                        price: 'R$ ' + Number(r.preco || 0).toFixed(2).replace('.', ',')
+                        title: campoProduto(r, 'nome') || t('product'),
+                        price: formatarPreco(r.preco)
                     }));
 
+                    // Pedido com mais de uma peça ("camisa e calça"): separa as opções de cada uma
+                    const tiposNaTela = new Set(results.map(r => r.tipo));
+                    const separarPorTipo = tiposNaTela.size > 1 && results.length > tiposNaTela.size;
+                    let tipoAnterior = null;
+
                     results.forEach((p, index) => {
+                        if (separarPorTipo && p.tipo !== tipoAnterior) {
+                            tipoAnterior = p.tipo;
+                            const titulo = document.createElement("h3");
+                            titulo.className = "col-span-full text-yellow-400 font-lexend font-bold text-base md:text-xl uppercase tracking-wider";
+                            titulo.textContent = campoProduto(p, 'tipo');
+                            cards.appendChild(titulo);
+                        }
+
                         const card = document.createElement("div");
                         card.className = "text-left bg-zinc-900 border-2 border-zinc-700 p-3 rounded-xl w-full";
 
                         const openBtn = document.createElement("button");
                         openBtn.type = "button";
                         openBtn.className = "w-full text-left hover:border-yellow-400 transition-colors";
-                        openBtn.setAttribute("aria-label", `Ver produto ${p.nome || ""}`);
+                        openBtn.setAttribute("aria-label", t('view_product', { nome: campoProduto(p, 'nome') }));
                         openBtn.onclick = () => visualizarProduto(index);
 
                         const img = document.createElement("img");
                         img.src = getProductMainImage(p);
-                        img.alt = p.nome || "Produto";
+                        img.alt = campoProduto(p, 'nome') || t('product');
                         img.className = "w-full h-24 md:h-32 object-contain mb-2 rounded bg-white p-2 hover:opacity-85 transition-opacity cursor-zoom-in";
                         applyImageFallback(img);
                         img.onclick = (e) => {
@@ -2454,15 +2601,15 @@
 
                         const name = document.createElement("h3");
                         name.className = "text-white font-bold text-xs md:text-sm line-clamp-2";
-                        name.textContent = getNomeSemCor(p.nome, p.cor) || p.nome || "Produto";
+                        name.textContent = getNomeSemCor(campoProduto(p, 'nome'), campoProduto(p, 'cor')) || campoProduto(p, 'nome') || t('product');
 
                         const price = document.createElement("p");
                         price.className = "text-yellow-400 font-bold text-sm md:text-base mt-1";
-                        price.textContent = 'R$ ' + Number(p.preco || 0).toFixed(2).replace('.', ',');
+                        price.textContent = formatarPreco(p.preco);
 
                         const detail = document.createElement("p");
                         detail.className = "text-zinc-300 text-xs mt-1";
-                        detail.textContent = [p.cor, p.tamanho, p.estoque !== undefined ? `${p.estoque} em estoque` : ""]
+                        detail.textContent = [campoProduto(p, 'cor'), campoProduto(p, 'tamanho'), p.estoque !== undefined ? t('in_stock', { n: p.estoque }) : ""]
                             .filter(Boolean)
                             .join(" | ");
 
@@ -2474,6 +2621,7 @@
 
                     bubble.appendChild(cards);
                 } else if (results && results.length > 0 && acao === "ABRIR_MAPA") {
+                    bubble.dataset.mapa = "1";
                     const mapDiv = document.createElement("div");
                     if (results.length > 1) {
                         // Múltiplos produtos: um trajeto só, em etapas
@@ -2482,11 +2630,12 @@
                         const p = results[0];
                         const secaoMapa = parseInt(p.corredor);
                         ultimoTrajetoMostrado = montarTrajeto([p], getEffectiveOrigin(posicaoUsuario, secaoMapa));
-                        mapDiv.innerHTML = createMapCardHtml(p.nome, p.corredor, p);
+                        mapDiv.innerHTML = createMapCardHtml(campoProduto(p, 'nome'), p.corredor, p);
                         registrarPosicaoUsuario(p.corredor);
                     }
                     bubble.appendChild(mapDiv.firstElementChild);
                 } else if (results && results.length > 0 && acao === "ABRIR_ROTAS") {
+                    bubble.dataset.mapa = "1";
                     const mapDiv = document.createElement("div");
                     mapDiv.innerHTML = criarCardTrajeto(results);
                     bubble.appendChild(mapDiv.firstElementChild);
@@ -2502,7 +2651,11 @@
             if (chatMain) chatMain.scrollTop = chatMain.scrollHeight;
         }
 
+        // Muda a cada encerramento: respostas que chegarem de uma escuta anterior são descartadas
+        let geracaoSessao = 0;
+
         function encerrarSessao() {
+            geracaoSessao++;
             posicaoUsuario = 0;
             ultimoTrajetoMostrado = null;
             sessaoAtiva = false;
@@ -2517,13 +2670,12 @@
             if (btnPausar) {
                 const btnPausarText = document.getElementById("btn-pausar-text");
                 const icon = btnPausar.querySelector(".material-symbols-outlined");
-                if (btnPausarText) btnPausarText.textContent = currentLang === 'pt' ? "Pausar" : "Pause";
+                if (btnPausarText) btnPausarText.textContent = t('pause_btn');
                 if (icon) icon.textContent = "pause";
                 btnPausar.className = "bg-yellow-400 text-black font-bold px-4 py-2 rounded-lg hover:bg-yellow-300 transition-colors text-sm md:text-base border border-yellow-300 shadow-md flex items-center gap-2";
             }
 
-            const statusEl = document.getElementById("header-status");
-            if (statusEl) statusEl.innerText = "Parado";
+            setStatus('stopped');
             const indicatorEl = document.getElementById("header-mic-indicator");
             if (indicatorEl) indicatorEl.classList.remove("listening-indicator");
 
@@ -2549,7 +2701,7 @@
             }
         }
 
-        async function iniciarSessao() {
+        async function iniciarSessao(comBoasVindas = true) {
             if (sessaoAtiva) {
                 encerrarSessao();
                 return;
@@ -2558,32 +2710,35 @@
                 streamGlobal = await navigator.mediaDevices.getUserMedia({ audio: true });
                 sessaoAtiva = true;
 
-                const statusEl = document.getElementById("header-status");
-                if (statusEl) statusEl.innerText = "Ouvindo";
+                setStatus('listening');
                 const indicatorEl = document.getElementById("header-mic-indicator");
                 if (indicatorEl) indicatorEl.classList.add("listening-indicator");
 
                 await prepararMonitoramentoAudio(streamGlobal);
 
-                totemFalando = true;
-                if (statusEl) statusEl.innerText = "Falando";
-                if (indicatorEl) indicatorEl.classList.remove("listening-indicator");
-                await tocarBoasVindas();
-                totemFalando = false;
-                if (statusEl) statusEl.innerText = "Ouvindo";
-                if (indicatorEl) indicatorEl.classList.add("listening-indicator");
+                if (comBoasVindas) {
+                    totemFalando = true;
+                    setStatus('speaking');
+                    if (indicatorEl) indicatorEl.classList.remove("listening-indicator");
+                    await tocarBoasVindas();
+                    totemFalando = false;
+                    if (!sessaoAtiva) return;
+                    setStatus('listening');
+                    if (indicatorEl) indicatorEl.classList.add("listening-indicator");
+                }
 
                 conversar();
             } catch (err) {
                 console.error("Erro ao acessar microfone:", err);
                 totemFalando = false;
-                const statusEl = document.getElementById("header-status");
-                if (statusEl) statusEl.innerText = "Erro Mic";
+                setStatus('mic_error');
             }
         }
 
         function iniciarSessaoEIrParaChat() {
             posicaoUsuario = 0;
+            pararContagemEncerramento();
+            olhandoMapa = false;
             navigateTo('screen2');
             
             // Chamar API para limpar a memória no backend
@@ -2597,10 +2752,6 @@
                 const chatMessages = document.getElementById("chat-messages");
                 if (chatMessages) chatMessages.innerHTML = '';
 
-                const welcomeText = currentLang === 'pt' ?
-                    "Olá! Sou o assistente virtual do Kiosk. Como posso ajudar você hoje?" :
-                    "Hello! I'm the Kiosk virtual assistant. How can I help you today?";
-
                 windowResults = [];
                 selectedProducts = [];
                 produtosNotificacaoAtendente = [];
@@ -2610,41 +2761,88 @@
             }
         }
 
-        let countdownInterval = null;
+        // Tempo da tela aberta depois do fim da conversa (maior quando há um mapa para consultar)
+        const SEGUNDOS_PARA_FECHAR = 15;
+        const SEGUNDOS_PARA_FECHAR_COM_MAPA = 40;
 
+        let countdownInterval = null;
+        let sessaoSuspensa = null;
+
+        function mostrarTextoAvisoEncerramento() {
+            document.getElementById("aviso-encerramento-texto").textContent = t('closing_question');
+        }
+
+        function pararContagemEncerramento() {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+            const aviso = document.getElementById("aviso-encerramento");
+            aviso.classList.add("hidden");
+            aviso.classList.remove("flex");
+            document.getElementById("chat-container").style.paddingBottom = "";
+        }
+
+        // Para de ouvir, mas deixa a conversa e o mapa na tela com a opção de continuar
         function iniciarEncerramentoSessao() {
             if (countdownInterval) return;
 
+            // encerrarSessao() volta o "VOCÊ" para a entrada; guarda para o caso de continuar
+            sessaoSuspensa = { posicaoUsuario, ultimoTrajetoMostrado };
             encerrarSessao();
 
-            let segundos = 10;
-            const obterTextoMsg = (s) => currentLang === 'pt' 
-                ? `Totem encerrando em ${s} segundos...` 
-                : `Kiosk closing in ${s} seconds...`;
+            const chatMain = document.getElementById("chat-container");
+            const aviso = document.getElementById("aviso-encerramento");
+            const mapas = chatMain.querySelectorAll("[data-mapa]");
+            const ultimoMapa = mapas[mapas.length - 1];
 
-            appendMessage(obterTextoMsg(segundos), 'totem');
+            let segundos = ultimoMapa ? SEGUNDOS_PARA_FECHAR_COM_MAPA : SEGUNDOS_PARA_FECHAR;
+            const segundosEl = document.getElementById("aviso-encerramento-segundos");
+            segundosEl.textContent = segundos;
+            aviso.classList.remove("hidden");
+            aviso.classList.add("flex");
+            mostrarTextoAvisoEncerramento();
 
-            const chatMessages = document.getElementById("chat-messages");
-            const ultimaDiv = chatMessages.lastElementChild;
-            const paragrafo = ultimaDiv?.querySelector("p");
+            // O aviso não pode cobrir a conversa: abre espaço embaixo e traz o último mapa para a tela
+            chatMain.style.paddingBottom = `${aviso.offsetHeight + 24}px`;
+            chatMain.scrollTop = chatMain.scrollHeight;
+            if (ultimoMapa) {
+                const areaVisivel = chatMain.getBoundingClientRect();
+                const fimVisivel = areaVisivel.bottom - aviso.offsetHeight - 12;
+                chatMain.scrollTop += ultimoMapa.getBoundingClientRect().bottom - fimVisivel;
+            }
 
             countdownInterval = setInterval(() => {
                 segundos--;
-                if (segundos > 0) {
-                    if (paragrafo) {
-                        paragrafo.textContent = obterTextoMsg(segundos);
-                    }
-                } else {
-                    clearInterval(countdownInterval);
-                    countdownInterval = null;
-                    if (chatMessages) chatMessages.innerHTML = '';
-                    navigateTo('screen1');
-                }
+                segundosEl.textContent = segundos;
+                if (segundos <= 0) finalizarEncerramento();
             }, 1000);
+        }
+
+        function finalizarEncerramento() {
+            pararContagemEncerramento();
+            sessaoSuspensa = null;
+            document.getElementById("chat-messages").innerHTML = '';
+            navigateTo('screen1');
+        }
+
+        // "Continuar": volta a ouvir com a mesma conversa, lista e posição no mapa
+        function continuarSessao() {
+            if (!countdownInterval) return;
+            pararContagemEncerramento();
+            posicaoUsuario = sessaoSuspensa.posicaoUsuario;
+            ultimoTrajetoMostrado = sessaoSuspensa.ultimoTrajetoMostrado;
+            sessaoSuspensa = null;
+            navigateTo('screen2');
+            iniciarSessao(false);
         }
 
         function voltarDoChat() {
             iniciarEncerramentoSessao();
+        }
+
+        // Botões Encerrar, Voltar e Início: o primeiro toque pergunta, o segundo fecha
+        function pedirEncerramento() {
+            if (countdownInterval) finalizarEncerramento();
+            else iniciarEncerramentoSessao();
         }
 
         async function conversar() {
@@ -2654,16 +2852,20 @@
             const recorder = new MediaRecorder(streamGlobal);
             recorderAtual = recorder;
             const chunks = [];
+            const geracao = geracaoSessao;
+            let volumeMaximo = 0;
 
             recorder.ondataavailable = e => chunks.push(e.data);
             recorder.onstop = async () => {
                 if (recorderAtual === recorder) {
                     recorderAtual = null;
                 }
-                if (!sessaoAtiva || sessaoPausada) return;
+                if (!sessaoAtiva || sessaoPausada || geracao !== geracaoSessao) return;
 
                 const blob = new Blob(chunks, { type: 'audio/webm' });
-                if (blob.size < 1000) {
+                // Silêncio total também gera um áudio minúsculo, mas esse turno precisa chegar ao backend
+                const semFala = volumeMaximo < VOLUME_SILENCIO;
+                if (blob.size < 1000 && !semFala) {
                     if (sessaoAtiva) conversar();
                     return;
                 }
@@ -2671,9 +2873,9 @@
                 const formData = new FormData();
                 formData.append("audio", blob, "audio.webm");
                 formData.append("idioma", currentLang);
+                if (semFala) formData.append("sem_fala", "true");
 
-                const statusEl = document.getElementById("header-status");
-                if (statusEl) statusEl.innerText = "Pensando";
+                setStatus('thinking');
 
                 const indicatorEl = document.getElementById("header-mic-indicator");
                 if (indicatorEl) indicatorEl.classList.remove("listening-indicator");
@@ -2689,7 +2891,8 @@
                         throw new Error(`Servidor respondeu ${resposta.status}`);
                     }
                     const data = await resposta.json();
-                    if (!sessaoAtiva) return;
+                    if (!sessaoAtiva || geracao !== geracaoSessao) return;
+                    olhandoMapa = data.acao === "ABRIR_MAPA" || data.acao === "ABRIR_ROTAS";
                     if (Array.isArray(data.resultados)) {
                         atualizarSecoesDoMapaPorProdutos(data.resultados);
                     }
@@ -2717,9 +2920,9 @@
                         data.resultados = produtosPreferidosResposta;
                     }
 
-                    appendMessage(data.transcricao, 'user');
+                    if (data.transcricao?.trim()) appendMessage(data.transcricao, 'user');
 
-                    if (statusEl) statusEl.innerText = "Falando";
+                    setStatus('speaking');
 
                     if (data.resposta) {
                         setTimeout(() => {
@@ -2810,7 +3013,7 @@
                             if (encerrarAposAudio) {
                                 voltarDoChat();
                             } else if (sessaoAtiva) {
-                                if (statusEl) statusEl.innerText = "Ouvindo";
+                                setStatus('listening');
                                 if (indicatorEl) indicatorEl.classList.add("listening-indicator");
                                 conversar();
                             }
@@ -2821,7 +3024,7 @@
                             if (encerrarAposAudio) {
                                 voltarDoChat();
                             } else if (sessaoAtiva) {
-                                if (statusEl) statusEl.innerText = "Ouvindo";
+                                setStatus('listening');
                                 if (indicatorEl) indicatorEl.classList.add("listening-indicator");
                                 conversar();
                             }
@@ -2832,7 +3035,7 @@
                         if (encerrarAposAudio) {
                             voltarDoChat();
                         } else if (sessaoAtiva) {
-                            if (statusEl) statusEl.innerText = "Ouvindo";
+                            setStatus('listening');
                             if (indicatorEl) indicatorEl.classList.add("listening-indicator");
                             conversar();
                         }
@@ -2841,15 +3044,15 @@
 
                 } catch (error) {
                     console.error(error);
-                    if (statusEl) statusEl.innerText = "Erro";
-                    if (!sessaoAtiva) return;
+                    if (!sessaoAtiva || geracao !== geracaoSessao) return;
+                    setStatus('error');
                     appendMessage(currentLang === 'pt'
                         ? "Desculpe, não consegui processar. Pode repetir?"
                         : "Sorry, I couldn't process that. Could you repeat?", 'totem');
                     // Volta a ouvir em vez de deixar o totem travado no estado de erro
                     setTimeout(() => {
-                        if (!sessaoAtiva || sessaoPausada || recorderAtual) return;
-                        if (statusEl) statusEl.innerText = "Ouvindo";
+                        if (!sessaoAtiva || sessaoPausada || recorderAtual || geracao !== geracaoSessao) return;
+                        setStatus('listening');
                         if (indicatorEl) indicatorEl.classList.add("listening-indicator");
                         conversar();
                     }, 2500);
@@ -2861,9 +3064,11 @@
             const analyser = analyserGlobal;
             const dataArray = new Uint8Array(analyser.fftSize);
             let silencioInicio = null;
+            let falou = false;
+            const esperaFala = olhandoMapa ? ESPERA_FALA_COM_MAPA_MS : ESPERA_FALA_MS;
 
             function detectarSilencio() {
-                if (!sessaoAtiva || totemFalando || sessaoPausada) return;
+                if (!sessaoAtiva || totemFalando || sessaoPausada || geracao !== geracaoSessao) return;
                 analyser.getByteTimeDomainData(dataArray);
                 let soma = 0;
                 for (let i = 0; i < dataArray.length; i++) {
@@ -2872,13 +3077,15 @@
                 }
                 const volume = Math.sqrt(soma / dataArray.length);
 
-                if (volume < 0.02) {
+                volumeMaximo = Math.max(volumeMaximo, volume);
+                if (volume < VOLUME_FALA) {
                     if (!silencioInicio) silencioInicio = Date.now();
-                    if (Date.now() - silencioInicio > SILENCE_TIMEOUT_MS) {
+                    if (Date.now() - silencioInicio > (falou ? SILENCE_TIMEOUT_MS : esperaFala)) {
                         recorder.stop();
                         return;
                     }
                 } else {
+                    falou = true;
                     silencioInicio = null;
                 }
                 requestAnimationFrame(detectarSilencio);
@@ -2960,7 +3167,7 @@
             document.getElementById("lightbox-price").textContent = item.price;
             
             const indexEl = document.getElementById("lightbox-index");
-            indexEl.textContent = `${currentLightboxIndex + 1} de ${lightboxImages.length}`;
+            indexEl.textContent = t('lightbox_index', { i: currentLightboxIndex + 1, n: lightboxImages.length });
 
             // Show/hide navigation arrows based on total count
             const prevBtn = document.getElementById("lightbox-prev");
@@ -3000,7 +3207,6 @@
             const btnPausar = document.getElementById("btn-pausar");
             const btnPausarText = document.getElementById("btn-pausar-text");
             const icon = btnPausar.querySelector(".material-symbols-outlined");
-            const statusEl = document.getElementById("header-status");
             const indicatorEl = document.getElementById("header-mic-indicator");
 
             if (!sessaoPausada) {
@@ -3009,12 +3215,12 @@
                 retomandoSessao = false;
                 
                 // Mudar texto e ícone do botão
-                btnPausarText.textContent = currentLang === 'pt' ? "Retomar" : "Resume";
+                btnPausarText.textContent = t('resume_btn');
                 icon.textContent = "play_arrow";
                 btnPausar.className = "bg-green-600 text-white font-bold px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm md:text-base border border-green-500 shadow-md flex items-center gap-2";
 
                 // Atualizar status
-                if (statusEl) statusEl.innerText = currentLang === 'pt' ? "PAUSADO" : "PAUSED";
+                setStatus('paused');
                 if (indicatorEl) indicatorEl.classList.remove("listening-indicator");
 
                 // Parar gravação e áudio atual
@@ -3031,12 +3237,12 @@
                 retomandoSessao = true;
 
                 // Restaurar botão
-                btnPausarText.textContent = currentLang === 'pt' ? "Pausar" : "Pause";
+                btnPausarText.textContent = t('pause_btn');
                 icon.textContent = "pause";
                 btnPausar.className = "bg-yellow-400 text-black font-bold px-4 py-2 rounded-lg hover:bg-yellow-300 transition-colors text-sm md:text-base border border-yellow-300 shadow-md flex items-center gap-2";
 
                 // Atualizar status
-                if (statusEl) statusEl.innerText = currentLang === 'pt' ? "Voltando" : "Resuming";
+                setStatus('resuming');
                 if (indicatorEl) indicatorEl.classList.add("listening-indicator");
 
                 // Retomar microfone e gravação
@@ -3048,21 +3254,23 @@
 
                     await prepararMonitoramentoAudio(streamGlobal);
 
-                    if (statusEl) statusEl.innerText = currentLang === 'pt' ? "Pronto" : "Ready";
+                    setStatus('ready');
                     setTimeout(() => {
                         if (!sessaoAtiva || sessaoPausada || !retomandoSessao) return;
-                        if (statusEl) statusEl.innerText = currentLang === 'pt' ? "Ouvindo" : "Listening";
-                        conversar();
+                        setStatus('listening');
+                        // Antes de conversar(): ela não faz nada enquanto a sessão está "retomando"
                         retomandoSessao = false;
+                        conversar();
                     }, 700);
                 };
 
                 retomarGravacao().catch(err => {
                     console.error("Erro ao retomar microfone:", err);
                     retomandoSessao = false;
-                    if (statusEl) statusEl.innerText = "Erro Mic";
+                    setStatus('mic_error');
                 });
             }
+            enhanceButtonLabels();
         }
 
         // ====== INTEGRATED INLINE MAP FUNCTIONS ======
@@ -3083,12 +3291,12 @@
                 `).join("");
         }
 
-        function buildInlineSectionLabels(activeSections) {
+        function buildInlineSectionLabels(activeSections, lang = currentLang) {
             return Object.entries(STORE_LAYOUTS)
                 .filter(([num]) => Number(num) <= 7)
                 .map(([num, layout]) => {
                     const fill = activeSections.has(Number(num)) ? '#ffd700' : '#d4d4d8';
-                    const label = STORE_SECTIONS[Number(num)].label;
+                    const label = rotuloSecao(STORE_SECTIONS[Number(num)].label, lang);
                     if (layout.label.multiline) {
                         return `<text x="${layout.label.x}" y="${layout.label.y}" fill="${fill}" text-anchor="${layout.label.anchor}">${buildMultilineLabel(label, layout.label.x)}</text>`;
                     }
@@ -3110,12 +3318,12 @@
                         <div class="flex items-center gap-3">
                             <span class="material-symbols-outlined text-yellow-400 text-3xl">directions_walk</span>
                             <div>
-                                <p class="text-zinc-400 text-xs uppercase font-bold tracking-wider">Caminho para o Produto</p>
-                                <h4 class="text-white font-bold text-lg">${productName}</h4>
+                                <p class="text-zinc-400 text-xs uppercase font-bold tracking-wider">${t('route_to_product')}</p>
+                                <h4 class="text-white font-bold text-lg">${escapeHtml(productName)}</h4>
                             </div>
                         </div>
                         <div class="bg-yellow-400 text-black font-lexend font-black px-3 py-1 rounded-lg text-lg">
-                            Sessão ${activeSectionNumber} - ${section.label}
+                            ${t('aisle_prefix')} ${activeSectionNumber} - ${escapeHtml(rotuloSecao(section.label))}
                         </div>
                     </div>
                     
@@ -3123,15 +3331,15 @@
                         <svg class="w-full h-full p-2" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
                             <!-- Provadores -->
                             <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle" data-i18n="fitting_rooms">PROVADORES</text>
+                            <text x="100" y="68" fill="#888" font-size="14" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('fitting_rooms')}</text>
 
                             <!-- Caixas -->
                             <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
+                            <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('checkouts')}</text>
 
                             <!-- Entrada -->
                             <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                            <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
+                            <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('entrance')}</text>
                             ${buildUserMarkerSvg(origin)}
 
                             <!-- Seções 1 a 7 -->
@@ -3169,7 +3377,7 @@
 
         // Desenho do trajeto (corredores, seções, "VOCÊ", linha contínua e etapas numeradas).
         // É o mesmo na tela do totem e na imagem enviada ao atendente pelo Telegram.
-        function svgTrajetoConteudo(trajeto, animado = true) {
+        function svgTrajetoConteudo(trajeto, animado = true, lang = currentLang) {
             const { origemId, trechos } = trajeto;
             const activeSections = new Set(trechos.map(t => t.sectionNumber));
 
@@ -3202,15 +3410,15 @@
 
             return `
                 <rect x="40" y="30" width="120" height="65" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                <text x="100" y="68" fill="#888" font-size="16" font-family="sans-serif" font-weight="bold" text-anchor="middle">PROVADORES</text>
+                <text x="100" y="68" fill="#888" font-size="14" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('fitting_rooms', {}, lang)}</text>
                 <rect x="800" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">CAIXAS</text>
+                <text x="875" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('checkouts', {}, lang)}</text>
                 <rect x="50" y="500" width="150" height="80" rx="8" fill="#1a1a1a" stroke="#444" stroke-width="2" />
-                <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">ENTRADA</text>
-                ${buildUserMarkerSvg(origemId)}
+                <text x="125" y="545" fill="#888" font-size="20" font-family="sans-serif" font-weight="bold" text-anchor="middle">${t('entrance', {}, lang)}</text>
+                ${buildUserMarkerSvg(origemId, lang)}
                 <g>${buildInlineSectionRects(activeSections)}</g>
                 <g font-size="24" font-family="sans-serif" font-weight="bold" text-anchor="middle">${buildInlineSectionNumbers(activeSections)}</g>
-                <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections)}</g>
+                <g font-size="13" font-family="sans-serif" font-weight="bold">${buildInlineSectionLabels(activeSections, lang)}</g>
                 ${linha}
                 ${pinos}
             `;
@@ -3221,11 +3429,12 @@
             const etapa = pt ? "Etapa" : "Step";
             const { trechos } = trajeto;
 
-            const listaEtapas = trechos.map((t, index) => {
-                const isSpecial = t.sectionNumber >= 8;
-                const local = isSpecial ? t.section.label : `${pt ? "Sessão" : "Section"} ${t.sectionNumber} - ${t.section.label}`;
-                const detalhe = t.nomes.length ? `<br><span class="text-zinc-300">${escapeHtml(t.nomes.join(", "))}</span>` : "";
-                const aviso = t.jaEsta ? `<br><span class="text-blue-400 text-xs font-bold">${pt ? "Você já está aqui" : "You are already here"}</span>` : "";
+            const listaEtapas = trechos.map((trecho, index) => {
+                const isSpecial = trecho.sectionNumber >= 8;
+                const rotulo = rotuloSecao(trecho.section.label);
+                const local = isSpecial ? rotulo : `${t('aisle_prefix')} ${trecho.sectionNumber} - ${rotulo}`;
+                const detalhe = trecho.nomes.length ? `<br><span class="text-zinc-300">${escapeHtml(trecho.nomes.join(", "))}</span>` : "";
+                const aviso = trecho.jaEsta ? `<br><span class="text-blue-400 text-xs font-bold">${pt ? "Você já está aqui" : "You are already here"}</span>` : "";
                 return `
                     <li class="flex items-start gap-3">
                         <span class="bg-yellow-400 text-black font-lexend font-black px-2 py-1 rounded-md text-sm shrink-0">${etapa} ${index + 1}</span>
@@ -3266,7 +3475,7 @@
             appendMessage(
                 currentLang === 'pt' ? "Aqui está o caminho no mapa:" : "Here is the route on the map:",
                 'totem',
-                [{ nome: productName, corredor: aisle }],
+                [produtoNaTela || { nome: productName, corredor: aisle }],
                 'ABRIR_MAPA'
             );
         }

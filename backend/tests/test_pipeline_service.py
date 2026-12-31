@@ -319,6 +319,8 @@ def test_pipeline_thcau_encerra_conversa(monkeypatch):
     monkeypatch.setattr(pipeline_service, "classificar_intencao", fake_classificar_intencao)
     pipeline_service.memoria["ultimos_produtos"] = [{"nome": "Bone Azul"}]
 
+    pergunta = asyncio.run(pipeline_service.pipeline_processar("thcau"))
+    assert pergunta["acao"] == "NENHUM"
     resposta = asyncio.run(pipeline_service.pipeline_processar("thcau"))
 
     assert resposta == {
@@ -511,7 +513,9 @@ def test_pipeline_encerrar_responde_com_texto_de_encerramento(monkeypatch):
     monkeypatch.setattr(pipeline_service, "classificar_intencao", fake_classificar_intencao)
     pipeline_service.memoria["ultimos_produtos"] = [{"nome": "Camiseta Basica"}]
 
-    resposta = asyncio.run(pipeline_service.pipeline_processar("encerrar"))
+    pergunta = asyncio.run(pipeline_service.pipeline_processar("encerrar"))
+    assert pergunta["acao"] == "NENHUM"
+    resposta = asyncio.run(pipeline_service.pipeline_processar("pode encerrar"))
 
     assert resposta == {
         "resposta": pipeline_service.texto_encerramento("pt"),
